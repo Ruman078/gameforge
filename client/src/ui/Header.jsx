@@ -1,8 +1,95 @@
-import React,{useState} from 'react';
-import {Link,NavLink,useLocation} from 'react-router-dom';
-import {Menu,X,ChevronRight,Component} from 'lucide-react';
-import {Logo,LinkButton} from './Common.jsx';
-export default function Header({user}) {
-  const [open,setOpen]=useState(false),{pathname}=useLocation();
-  return <header className="gf-header"><div className="gf-header-inner"><Logo/><i className="nav-divider"/><nav className={open?'show':''} aria-label="Main navigation">{[['/','Overview'],['/#features','Features'],['/templates','Templates'],['/guide','Documentation'],['/about','About']].map(([url,name])=><Link key={url} onClick={()=>setOpen(false)} className={(pathname===url?'active':'')} to={url}>{name}</Link>)}</nav><div className="nav-end">{user?<LinkButton to="/projects" tone="secondary"><Component size={16}/>My projects</LinkButton>:<><Link className="nav-sign" to="/signin">Sign in</Link><LinkButton to="/signup" className="nav-start">Get started <ChevronRight size={15}/></LinkButton></>}<button className="gf-icon mobile-menu" aria-label="Toggle navigation" aria-expanded={open} onClick={()=>setOpen(!open)}>{open?<X size={19}/>:<Menu size={19}/>}</button></div></div></header>;
+import React, { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Menu, X, ChevronRight, Component } from 'lucide-react';
+import { Logo, LinkButton } from './Common.jsx';
+
+export default function Header({ user }) {
+  const [open, setOpen] = useState(false);
+  const [featuresActive, setFeaturesActive] = useState(false);
+  const { pathname, hash } = useLocation();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (pathname !== '/') {
+      setFeaturesActive(false);
+      return undefined;
+    }
+    if (hash === '#features') setFeaturesActive(true);
+    const el = document.getElementById('features');
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
+    const observer = new IntersectionObserver(
+      entries => {
+        const visible = !!entries[0]?.isIntersecting;
+        setFeaturesActive(visible || window.location.hash === '#features');
+      },
+      { rootMargin: '-35% 0px -45% 0px', threshold: 0.01 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [pathname, hash]);
+
+  function handleNavClick(url, e) {
+    setOpen(false);
+    if (url === '/#features' && pathname === '/') {
+      e.preventDefault();
+      setFeaturesActive(true);
+      document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' });
+      if (window.location.hash !== '#features') {
+        navigate('/#features', { replace: true });
+      }
+    }
+  }
+
+  const links = [
+    ['/', 'Overview', pathname === '/' && !featuresActive && hash !== '#features'],
+    ['/#features', 'Features', pathname === '/' && (featuresActive || hash === '#features')],
+    ['/templates', 'Templates', pathname === '/templates'],
+    ['/guide', 'Documentation', pathname === '/guide'],
+    ['/about', 'About', pathname === '/about']
+  ];
+
+  return (
+    <header className="gf-header">
+      <div className="gf-header-inner">
+        <Logo />
+        <i className="nav-divider" aria-hidden="true" />
+        <nav className={open ? 'show' : ''} aria-label="Main navigation">
+          {links.map(([url, name, isActive]) => (
+            <Link
+              key={url}
+              to={url}
+              onClick={e => handleNavClick(url, e)}
+              className={isActive ? 'active' : ''}
+            >
+              {name}
+            </Link>
+          ))}
+        </nav>
+        <div className="nav-end">
+          {user ? (
+            <LinkButton to="/projects" tone="secondary">
+              <Component size={16} />
+              My projects
+            </LinkButton>
+          ) : (
+            <>
+              <Link className="nav-sign" to="/signin">Sign in</Link>
+              <LinkButton to="/signup" className="nav-start">
+                Get started <ChevronRight size={15} />
+              </LinkButton>
+            </>
+          )}
+          <button
+            type="button"
+            className="gf-icon mobile-menu"
+            aria-label="Toggle navigation"
+            aria-expanded={open}
+            onClick={() => setOpen(v => !v)}
+          >
+            {open ? <X size={20} /> : <Menu size={20} />}
+          </button>
+        </div>
+      </div>
+    </header>
+  );
 }
