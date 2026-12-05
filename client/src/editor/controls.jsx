@@ -1,6 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {ChevronDown,X} from 'lucide-react';
-export function Tool({icon:Icon,label,active=false,children,...props}) {return <button type="button" title={label} aria-label={label} aria-pressed={active || undefined} className={'gf-tool '+(active?'is-active':'')} {...props}>{Icon&&<Icon size={15} strokeWidth={1.7}/ >}{children}</button>}
+export function Tool({icon:Icon,label,active=false,children,...props}) {return <button type="button" title={label} data-tooltip={label} aria-label={label} aria-pressed={active || undefined} className={'gf-tool '+(active?'is-active':'')} {...props}>{Icon&&<Icon size={15} strokeWidth={1.7}/ >}{children}</button>}
 export function Menu({label,icon:Icon,items,align='',className='',children}) {
  const [open,setOpen]=useState(false);const ref=useRef(null); const trigger=useRef(null);
  useEffect(()=>{if(!open)return;const close=e=>{if(!ref.current?.contains(e.target))setOpen(false)};const escape=e=>{if(e.key==='Escape'){setOpen(false);trigger.current?.focus()}};document.addEventListener('pointerdown',close);document.addEventListener('keydown',escape);return()=>{document.removeEventListener('pointerdown',close);document.removeEventListener('keydown',escape)}},[open]);
