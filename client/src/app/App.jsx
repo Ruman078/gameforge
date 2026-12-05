@@ -1,15 +1,14 @@
 import React,{useEffect,useRef,useState,lazy,Suspense} from 'react';
 import {BrowserRouter,Routes,Route,Navigate,useLocation,useParams,useNavigate,Link} from 'react-router-dom';
-import {AnimatePresence,motion,useReducedMotion} from 'framer-motion';
 import Home from '../pages/Home.jsx';
 import Auth from '../pages/Auth.jsx';
 import {api,resolveAssetUrls} from '../lib/api.js';
 import {createProject,templateKinds} from '../../../shared/game.js';
 import {Loading,Feedback,LinkButton} from '../ui/Common.jsx';
 import {applyTheme} from '../lib/theme.js';
+import {useReducedMotion} from '../lib/motion.js';
 const Dashboard=lazy(()=>import('../pages/Dashboard.jsx')),Library=lazy(()=>import('../pages/Library.jsx')),Guide=lazy(()=>import('../pages/Guide.jsx')),Settings=lazy(()=>import('../pages/Settings.jsx')),Editor=lazy(()=>import('../editor/Editor.jsx'));
 function Scroll(){const {pathname,hash}=useLocation();useEffect(()=>{if(!hash){window.scrollTo(0,0);return;}let timer=setInterval(()=>{const el=document.getElementById(decodeURIComponent(hash.slice(1)));if(el){el.scrollIntoView();clearInterval(timer);}},40);const stop=setTimeout(()=>clearInterval(timer),2000);return()=>{clearInterval(timer);clearTimeout(stop);};},[pathname,hash]);return null;}
-const routeMotion={hidden:{opacity:0},show:{opacity:1,transition:{duration:.22,ease:[.22,.72,.2,1]}},exit:{opacity:0,transition:{duration:.18,ease:[.4,0,1,1]}}};
 function MouseGlow({enabled}){
  const ref=useRef(null),reduce=useReducedMotion(),finePointer=typeof window!=='undefined'&&!!window.matchMedia&&window.matchMedia('(pointer:fine)').matches;
  useEffect(()=>{
@@ -42,6 +41,6 @@ function AppRoutes(){
  const protect=children=><Protected ready={ready} user={user}>{children}</Protected>;
  const routeTree=<Routes location={location}><Route path="/" element={<Home user={user}/>}/><Route path="/welcome" element={<Home user={user}/>}/><Route path="/templates" element={<Library user={user}/>}/><Route path="/guide" element={<Guide user={user}/>}/><Route path="/about" element={<Guide user={user} about/>}/>{['signin','signup'].map(mode=><Route key={mode} path={'/'+mode} element={<Auth key={mode} mode={mode} hasDraft={!!draft.current} onAuthenticated={promote}/>}/>)}<Route path="/projects/*" element={protect(<Dashboard user={user}/>)}/><Route path="/settings" element={protect(<Settings user={user}/>)}/><Route path="/editor" element={<Navigate replace to="/editor/demo/platformer"/>}/><Route path="/editor/demo/:template" element={<EditorRoute guest user={user} handleSaveGuest={handleSaveGuest}/>}/><Route path="/editor/:id" element={protect(<EditorRoute user={user} handleSaveGuest={handleSaveGuest}/>)}/><Route path="*" element={<div className="route-error"><h1>Page not found</h1><LinkButton to="/">Return to GameForge</LinkButton></div>}/></Routes>;
  const editorPath=location.pathname.startsWith('/editor');
- return <><Scroll/><Suspense fallback={<Loading/>}>{editorPath||reduce?routeTree:<AnimatePresence mode="wait" initial={false}><motion.div key={location.pathname} className="gf-route-transition" initial="hidden" animate="show" exit="exit" variants={routeMotion}>{routeTree}</motion.div></AnimatePresence>}</Suspense><MouseGlow enabled={!editorPath}/></>;
+ return <><Scroll/><Suspense fallback={<Loading/>}>{editorPath||reduce?routeTree:<div key={location.pathname} className="gf-route-transition gf-route-enter">{routeTree}</div>}</Suspense><MouseGlow enabled={!editorPath}/></>;
 }
 export default function App(){return <BrowserRouter><AppRoutes/></BrowserRouter>;}

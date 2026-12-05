@@ -229,6 +229,7 @@ a {
 .gf-icon:hover {
   background: var(--gf-deep);
   border-color: var(--gf-border-strong);
+  box-shadow: var(--gf-glow-subtle);
 }
 
 .gf-button.ghost {
@@ -240,6 +241,7 @@ a {
 .gf-button.ghost:hover {
   background: var(--gf-deep);
   border-color: var(--gf-accent);
+  box-shadow: var(--gf-glow-subtle);
 }
 
 .gf-button.danger {
@@ -248,8 +250,13 @@ a {
   border-color: #853e4b;
 }
 
-.gf-button:active,
-.template-card:active {
+.gf-button:active:not(:disabled),
+.text-action:active,
+.showcase-play:active,
+.template-card:active,
+.ed-callout-tabs button:active,
+.hero-picker button:active,
+.template-card-actions :is(a, button):active {
   transform: scale(0.98);
 }
 
@@ -1184,8 +1191,44 @@ a {
   background: var(--gf-border);
 }
 
+@keyframes gf-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.gf-reveal {
+  opacity: 1;
+  transform: none;
+}
+
+.gf-reveal.is-pending {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+}
+
+.gf-reveal.is-revealed {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition: opacity var(--gf-dur-slow) var(--gf-ease-out) var(--gf-stagger, 0ms),
+    transform var(--gf-dur-slow) var(--gf-ease-out) var(--gf-stagger, 0ms);
+}
+
 .gf-route-transition {
   min-height: 100dvh;
+}
+
+.gf-route-enter {
+  animation: gf-fade-up var(--gf-dur-base) var(--gf-ease-out) both;
+}
+
+.gf-auth-enter {
+  animation: gf-fade-up var(--gf-dur-base) var(--gf-ease-out) both;
 }
 
 .gf-mouse-glow {
@@ -1196,12 +1239,12 @@ a {
   will-change: opacity;
   opacity: 0;
   background: radial-gradient(560px circle at var(--glow-x, 50%) var(--glow-y, 40%), rgba(96, 231, 157, 0.11), transparent 65%);
-  transition: opacity 0.6s ease;
+  transition: opacity var(--gf-dur-slow) var(--gf-ease-out);
 }
 
 .gf-mouse-glow.is-visible {
   opacity: 1;
-  transition-duration: 0.12s;
+  transition-duration: var(--gf-dur-fast);
 }
 
 @media (pointer: coarse) {
@@ -2199,6 +2242,22 @@ a {
   }
   .gf-scroll-progress {
     display: none;
+  }
+  .gf-reveal,
+  .gf-reveal.is-pending,
+  .gf-reveal.is-revealed {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .gf-route-enter,
+  .gf-auth-enter,
+  .loop-box,
+  .step-track > span,
+  .bento-anim img,
+  .skeleton-shimmer {
+    animation: none !important;
+    transform: none !important;
   }
   *,
   *:before,

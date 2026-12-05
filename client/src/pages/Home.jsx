@@ -1,9 +1,9 @@
-import React, { lazy, Suspense, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, useInView, useReducedMotion, useScroll, useSpring } from 'framer-motion';
 import { ArrowUpRight, Boxes, ChevronRight, Play } from 'lucide-react';
 import { createProject } from '../../../shared/game.js';
 import { templates } from '../lib/catalog.js';
+import { useReducedMotion, useReveal } from '../lib/motion.js';
 import { LinkButton, Logo, Loading } from '../ui/Common.jsx';
 import Header from '../ui/Header.jsx';
 import TemplateCard from '../ui/TemplateCard.jsx';
@@ -19,22 +19,44 @@ import {
 
 const Preview = lazy(() => import('../engine/Preview.jsx'));
 
-function Reveal({ as = 'div', className = '', children, reduce = false, delay = 0, amount = 0.2, id }) {
-  const ref = useRef(null);
-  const visible = useInView(ref, { once: true, amount, margin: '-6% 0px -6% 0px' });
-  const Component = motion[as];
-  const variants = {
-    hidden: { opacity: 0, y: 14 },
-    show: { opacity: 1, y: 0, transition: { duration: 0.36, delay, ease: [0.22, 0.72, 0.2, 1] } }
-  };
+function ScrollProgressBar({ reduce }) {
+  const barRef = useRef(null);
+
+  useEffect(() => {
+    if (reduce || typeof window === 'undefined') return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const doc = document.documentElement;
+      const total = Math.max(1, doc.scrollHeight - window.innerHeight);
+      const progress = Math.min(1, Math.max(0, window.scrollY / total));
+      if (barRef.current) {
+        barRef.current.style.transform = `scaleX(${progress.toFixed(4)})`;
+      }
+    };
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [reduce]);
+
+  if (reduce) return null;
+  return <div ref={barRef} className="gf-scroll-progress" aria-hidden="true" />;
+}
+
+function Reveal({ as: Component = 'div', className = '', children, staggerMs = 0, id }) {
+  const reveal = useReveal({ staggerMs });
   return (
     <Component
-      ref={ref}
+      ref={reveal.ref}
       id={id}
-      className={className}
-      initial={reduce ? false : 'hidden'}
-      animate={reduce || visible ? 'show' : 'hidden'}
-      variants={variants}
+      className={className ? `${className} ${reveal.className}` : reveal.className}
+      style={reveal.style}
     >
       {children}
     </Component>
@@ -79,17 +101,10 @@ export default function Home({ user }) {
   const [active, setActive] = useState(templates[0]);
   const reduce = useReducedMotion();
   const tabRefs = useRef([]);
-  const { scrollYProgress } = useScroll();
-  const pageProgress = useSpring(scrollYProgress, { stiffness: 130, damping: 28, restDelta: 0.001 });
 
   const launchTemplate = (item = active, fullscreen = true) => {
     setPreview({ project: createProject({ template: item.key }), fullscreen });
   };
-
-  const lineMotion = delay =>
-    reduce
-      ? {}
-      : { initial: { y: '100%', opacity: 0 }, animate: { y: 0, opacity: 1 }, transition: { duration: 0.38, delay, ease: [0.22, 0.72, 0.2, 1] } };
 
   const onTabKeyDown = (index, event) => {
     const last = templates.length - 1;
@@ -106,28 +121,15 @@ export default function Home({ user }) {
 
   return (
     <div className="gf-site">
-      <motion.div className="gf-scroll-progress" aria-hidden="true" style={{ scaleX: pageProgress }} />
+      <ScrollProgressBar reduce={reduce} />
       <Header user={user} />
       <main className="site-main gf-home">
         <section className="hero gf-hero">
-          <motion.div
-            className="hero-copy"
-            initial={reduce ? false : { opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.38, ease: [0.22, 0.72, 0.2, 1] }}
-          >
+          <div className="hero-copy">
             <div className="engine-label"><span className="pixel-star" />A 2D game studio in your browser</div>
             <h1 className="hero-title">
-              <span className="hero-title-line">
-                <motion.span className="hero-title-word" {...lineMotion(0.04)}>Build</motion.span>{' '}
-                <motion.span className="hero-title-word" {...lineMotion(0.08)}>a</motion.span>{' '}
-                <motion.span className="hero-title-word" {...lineMotion(0.12)}>world.</motion.span>
-              </span>
-              <span className="hero-title-line accent">
-                <motion.span className="hero-title-word" {...lineMotion(0.18)}>Make</motion.span>{' '}
-                <motion.span className="hero-title-word" {...lineMotion(0.22)}>it</motion.span>{' '}
-                <motion.span className="hero-title-word" {...lineMotion(0.26)}>playable.</motion.span>
-              </span>
+              <span className="hero-title-line">Build a world.</span>
+              <span className="hero-title-line accent">Make it playable.</span>
             </h1>
             <p>Shape scenes, connect visual events, and playtest inside a real browser engine. Open a live starter or build from an empty canvas.</p>
             <div className="hero-actions">
@@ -145,14 +147,9 @@ export default function Home({ user }) {
               <b aria-hidden="true" />
               <span>No install</span>
             </div>
-          </motion.div>
+          </div>
 
-          <motion.div
-            className="hero-showcase"
-            initial={reduce ? false : { opacity: 0, scale: 0.985 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.4, delay: 0.06, ease: [0.22, 0.72, 0.2, 1] }}
-          >
+          <div className="hero-showcase">
             <div className="showcase-window">
               <button type="button" className="showcase-play" aria-label={'Play ' + active.title + ' in fullscreen preview'} onClick={() => launchTemplate(active, true)}>
                 <Play size={15} fill="currentColor" />
@@ -189,15 +186,15 @@ export default function Home({ user }) {
                 );
               })}
             </div>
-          </motion.div>
+          </div>
         </section>
 
-        <Reveal as="div" reduce={reduce}><EditorShowcaseSection activeTemplate={active} /></Reveal>
-        <Reveal as="div" reduce={reduce}><EventsDeepDiveSection reducedMotion={reduce} /></Reveal>
-        <Reveal as="div" reduce={reduce}><FeaturesBentoSection /></Reveal>
+        <Reveal><EditorShowcaseSection activeTemplate={active} /></Reveal>
+        <Reveal><EventsDeepDiveSection reducedMotion={reduce} /></Reveal>
+        <FeaturesBentoSection />
 
         <section className="template-section gf-template-section" id="templates">
-          <Reveal as="div" className="section-bar" reduce={reduce}>
+          <Reveal className="section-bar">
             <div>
               <div className="section-kicker"><span />Start somewhere</div>
               <h2>Pick a world to make yours<span>.</span></h2>
@@ -207,18 +204,18 @@ export default function Home({ user }) {
           </Reveal>
           <div className="template-grid">
             {templates.map((item, index) => (
-              <Reveal key={item.key} className="template-reveal" reduce={reduce} delay={index * 0.06} amount={0.15}>
+              <Reveal key={item.key} className="template-reveal" staggerMs={index * 70}>
                 <TemplateCard item={item} onPlay={t => launchTemplate(t, true)} />
               </Reveal>
             ))}
           </div>
         </section>
 
-        <Reveal as="div" reduce={reduce}><HowItWorksSection /></Reveal>
-        <Reveal as="div" reduce={reduce}><MadeWithGallerySection onPlay={item => launchTemplate(item, true)} /></Reveal>
-        <Reveal as="div" reduce={reduce}><FaqSection /></Reveal>
+        <HowItWorksSection />
+        <MadeWithGallerySection onPlay={item => launchTemplate(item, true)} />
+        <FaqSection />
 
-        <Reveal as="section" className="closing-banner" reduce={reduce} amount={0.2}>
+        <Reveal as="section" className="closing-banner">
           <div>
             <div className="section-kicker"><span />Ready when you are</div>
             <h2>Make the game you want to play.</h2>

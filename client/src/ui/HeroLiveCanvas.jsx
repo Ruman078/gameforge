@@ -191,7 +191,7 @@ export default function HeroLiveCanvas({ item, reducedMotion }) {
         alt={`${item.title} live gameplay scene`}
         width={1280}
         height={720}
-        fetchPriority="high"
+        fetchpriority="high"
         loading="eager"
       />
       {!reducedMotion && (

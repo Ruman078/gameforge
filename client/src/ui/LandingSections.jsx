@@ -19,7 +19,22 @@ import {
   Workflow
 } from 'lucide-react';
 import { templates } from '../lib/catalog.js';
+import { useReveal } from '../lib/motion.js';
 import { LinkButton } from './Common.jsx';
+
+function RevealItem({ as: Tag = 'article', index = 0, className = '', style, children, ...props }) {
+  const reveal = useReveal({ staggerMs: index * 70 });
+  return (
+    <Tag
+      ref={reveal.ref}
+      className={className ? `${className} ${reveal.className}` : reveal.className}
+      style={reveal.style ? { ...style, ...reveal.style } : style}
+      {...props}
+    >
+      {children}
+    </Tag>
+  );
+}
 
 const SHOWCASE_AREAS = [
   {
@@ -332,7 +347,7 @@ export function FeaturesBentoSection() {
       </div>
 
       <div className="bento-grid">
-        <article className="bento-card span-2">
+        <RevealItem index={0} className="bento-card span-2">
           <div className="bento-visual bento-scene">
             <div className="bento-box">
               <span>Wayfarer</span>
@@ -347,9 +362,9 @@ export function FeaturesBentoSection() {
             <h3>Scene editor</h3>
             <p>Arrange sprites, HUD overlays, cameras, and layers with multi-select, align, snap grid, and undo/redo.</p>
           </div>
-        </article>
+        </RevealItem>
 
-        <article className="bento-card span-2">
+        <RevealItem index={1} className="bento-card span-2">
           <div className="bento-visual bento-events">
             <span>WHEN Key Space</span>
             <em>AND Grounded</em>
@@ -359,9 +374,9 @@ export function FeaturesBentoSection() {
             <h3>Visual events</h3>
             <p>Condition + action rules with NOT negation, scene variables, spawns, and audio cues.</p>
           </div>
-        </article>
+        </RevealItem>
 
-        <article className="bento-card">
+        <RevealItem index={2} className="bento-card">
           <div className="bento-visual bento-physics">
             <span className="phys-chip">Arcade</span>
             <span className="phys-chip">Matter.js</span>
@@ -371,9 +386,9 @@ export function FeaturesBentoSection() {
             <h3>Dual physics</h3>
             <p>Switch between snappy Arcade collisions or rigid-body Matter simulation per project.</p>
           </div>
-        </article>
+        </RevealItem>
 
-        <article className="bento-card">
+        <RevealItem index={3} className="bento-card">
           <div className="bento-visual bento-tiles" aria-hidden="true">
             {Array.from({ length: 12 }, (_, idx) => (
               <span key={idx} className={idx >= 8 ? 'is-solid' : idx % 5 === 0 ? 'is-accent' : ''} />
@@ -383,9 +398,9 @@ export function FeaturesBentoSection() {
             <h3>Tilemaps</h3>
             <p>Paint multi-layer levels with solid collision flags, flood fill, and eraser tools.</p>
           </div>
-        </article>
+        </RevealItem>
 
-        <article className="bento-card">
+        <RevealItem index={4} className="bento-card">
           <div className="bento-visual bento-anim" aria-hidden="true">
             <span>Run · 12 fps</span>
             <div>
@@ -398,9 +413,9 @@ export function FeaturesBentoSection() {
             <h3>Sprite animation</h3>
             <p>Build frame sequences or slice sprite sheets visually with live looping playback.</p>
           </div>
-        </article>
+        </RevealItem>
 
-        <article className="bento-card">
+        <RevealItem index={5} className="bento-card">
           <div className="bento-visual bento-code">
             <code>ctx.self.setVelocityX(315);</code>
             <small><Code2 size={13} /> Isolated Worker</small>
@@ -409,9 +424,9 @@ export function FeaturesBentoSection() {
             <h3>JavaScript scripts</h3>
             <p>Author custom logic in Monaco with real sandboxed Worker execution and console telemetry.</p>
           </div>
-        </article>
+        </RevealItem>
 
-        <article className="bento-card">
+        <RevealItem index={6} className="bento-card">
           <div className="bento-visual bento-export">
             <span><Download size={14} /> game-export.html</span>
             <small>Self-contained · Zero server needed</small>
@@ -420,9 +435,9 @@ export function FeaturesBentoSection() {
             <h3>HTML5 export</h3>
             <p>Package scenes, sprites, audio, and runtime into one standalone HTML5 file ready to share.</p>
           </div>
-        </article>
+        </RevealItem>
 
-        <article className="bento-card">
+        <RevealItem index={7} className="bento-card">
           <div className="bento-visual bento-templates">
             {templates.map(t => (
               <img key={t.key} src={t.image} alt="" width={72} height={45} loading="lazy" />
@@ -432,7 +447,7 @@ export function FeaturesBentoSection() {
             <h3>Editable templates</h3>
             <p>Platformer, space shooter, desert runner, and top-down starters ready to customize.</p>
           </div>
-        </article>
+        </RevealItem>
       </div>
     </section>
   );
@@ -474,7 +489,7 @@ export function HowItWorksSection() {
         {STEPS.map((step, index) => {
           const Icon = step.icon;
           return (
-            <article key={step.number}>
+            <RevealItem key={step.number} index={index}>
               <div className="step-head">
                 <span className="step-number">{step.number}</span>
                 <i><Icon size={18} /></i>
@@ -487,7 +502,7 @@ export function HowItWorksSection() {
               <h3>{step.title}</h3>
               <p>{step.copy}</p>
               <div className="step-track"><span style={{ '--step-progress': `${(index + 1) * 33.34}%` }} /></div>
-            </article>
+            </RevealItem>
           );
         })}
       </div>
@@ -507,8 +522,8 @@ export function MadeWithGallerySection({ onPlay }) {
         <Link className="text-action" to="/templates">Open templates <ArrowUpRight size={15} /></Link>
       </div>
       <div className="gallery-grid">
-        {templates.map(item => (
-          <article key={item.key} className="gallery-card" style={{ '--card-accent': item.color }}>
+        {templates.map((item, index) => (
+          <RevealItem key={item.key} index={index} className="gallery-card" style={{ '--card-accent': item.color }}>
             <button type="button" className="gallery-play-trigger" onClick={() => onPlay(item)}>
               <div className="gallery-art">
                 <img src={item.image} alt={`${item.title} playable world`} width={640} height={400} loading="lazy" />
@@ -523,7 +538,7 @@ export function MadeWithGallerySection({ onPlay }) {
             <div className="gallery-card-foot">
               <Link to={'/editor/demo/' + item.key}>Edit scene <ArrowUpRight size={14} /></Link>
             </div>
-          </article>
+          </RevealItem>
         ))}
       </div>
     </section>
@@ -590,7 +605,9 @@ export function FaqSection() {
       </div>
       <div className="faq-list">
         {FAQS.map((item, idx) => (
-          <Disclosure key={item.q} id={`faq-q-${idx}`} question={item.q} answer={item.a} defaultOpen={idx === 0} />
+          <RevealItem as="div" key={item.q} index={idx}>
+            <Disclosure id={`faq-q-${idx}`} question={item.q} answer={item.a} defaultOpen={idx === 0} />
+          </RevealItem>
         ))}
       </div>
     </section>
