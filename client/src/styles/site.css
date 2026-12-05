@@ -527,6 +527,25 @@ a {
   image-rendering: pixelated;
 }
 
+.hero-canvas-host {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity var(--gf-dur-base) var(--gf-ease-out);
+  pointer-events: none;
+}
+
+.hero-canvas-host.is-ready {
+  opacity: 1;
+}
+
+.hero-canvas-host canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+  object-fit: cover;
+}
+
 .showcase-play {
   position: absolute;
   top: var(--gf-space-3);
@@ -620,38 +639,53 @@ a {
 }
 
 .hero-picker {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--gf-space-2);
+  padding: var(--gf-space-1);
+  border: 1px solid var(--gf-border);
+  border-radius: var(--gf-radius-lg);
+  background: var(--gf-surface);
 }
 
 .hero-picker > button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--gf-space-2);
   min-height: 44px;
-  padding: 8px 14px;
-  border: 1px solid var(--gf-border);
-  border-radius: var(--gf-radius-pill);
-  background: var(--gf-surface);
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--gf-radius-md);
+  background: transparent;
   color: var(--gf-text-muted);
   font-size: var(--gf-text-sm);
   font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   transition: color var(--gf-dur-fast) var(--gf-ease-out), border-color var(--gf-dur-fast) var(--gf-ease-out), background-color var(--gf-dur-fast) var(--gf-ease-out);
 }
 
 .hero-picker > button > span {
   width: 8px;
   height: 8px;
+  flex: none;
   border-radius: 50%;
   background: var(--picker-accent);
 }
 
 .hero-picker > button:hover,
-.hero-picker > button[aria-pressed='true'] {
+.hero-picker > button[aria-selected='true'] {
   color: var(--gf-text);
-  border-color: var(--picker-accent, var(--gf-accent));
-  background: color-mix(in srgb, var(--picker-accent, var(--gf-accent)) 16%, var(--gf-surface));
+  border-color: color-mix(in srgb, var(--picker-accent, var(--gf-accent)) 60%, var(--gf-border));
+  background: color-mix(in srgb, var(--picker-accent, var(--gf-accent)) 16%, var(--gf-surface-raised));
+}
+
+@media (max-width: 570px) {
+  .hero-picker {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 /* Feature Rail */

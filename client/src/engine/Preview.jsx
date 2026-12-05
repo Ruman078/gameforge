@@ -4,7 +4,7 @@ import { loadPhaser, mediaMap } from './media.js';
 import { createRuntime } from './runtime.js';
 import './preview.css';
 
-export default function Preview({project,assetUrls={},onClose,onLog,startSceneId}) {
+export default function Preview({project,assetUrls={},onClose,onLog,startSceneId,fullscreen=false}) {
   const shell=useRef(null),mount=useRef(null),runtime=useRef(null),snapshot=useRef(null),closeRef=useRef(onClose);
   const [restart,setRestart]=useState(0),[ready,setReady]=useState(false),[paused,setPaused]=useState(false),[muted,setMuted]=useState(false),[debug,setDebug]=useState(false),[stats,setStats]=useState(null),[snapshotDebug,setSnapshotDebug]=useState(null),[error,setError]=useState('');
   if(!snapshot.current)snapshot.current={project:structuredClone(project),urls:mediaMap(project,assetUrls),startSceneId};
@@ -35,7 +35,7 @@ export default function Preview({project,assetUrls={},onClose,onLog,startSceneId
   async function full(){try{if(document.fullscreenElement)await document.exitFullscreen();else await shell.current.requestFullscreen();}catch(e){setError(e.message);}}
   const hasPauseHud=project.scenes.some(s=>s.objects.some(o=>o.type==='hud'&&o.hud?.showWhen==='paused'));
   const keys=project.gameType==='arcade'?'← → move    ·    Space fire':project.gameType==='runner'?'Space or ↑ jump':project.gameType==='top-down'?'Arrow keys to move    ·    Gather three lanterns':'← → move    ·    Space jump';
-  return <div className="gf-playbackdrop"><section ref={shell} className="gf-playwindow" role="dialog" aria-modal="true" aria-label={'Playtest '+project.name}>
+  return <div className={'gf-playbackdrop'+(fullscreen?' is-fullscreen':'')}><section ref={shell} className="gf-playwindow" role="dialog" aria-modal="true" aria-label={'Playtest '+project.name}>
     <header className="gf-playhead"><i><Gamepad2 size={19}/></i><div><small>GAME PREVIEW</small><strong>{project.name}</strong></div><span className="gf-playstate"><b/>{paused?'Paused':ready?'Running':'Loading'}</span>
     <nav aria-label="Preview controls"><button title={paused?'Resume':'Pause'} aria-label={paused?'Resume preview':'Pause preview'} disabled={!ready} onClick={pause}>{paused?<Play size={15}/>:<Pause size={15}/>}</button><button title={muted?'Unmute audio':'Mute audio'} aria-label={muted?'Unmute audio':'Mute audio'} aria-pressed={muted} disabled={!ready} onClick={toggleMute}>{muted?<VolumeX size={15}/>:<Volume2 size={15}/>}</button><button title="Restart" aria-label="Restart preview" onClick={()=>setRestart(n=>n+1)}><RotateCcw size={15}/></button><button title="Debug outlines" aria-label="Debug outlines" aria-pressed={debug} onClick={toggleDebug}><ScanLine size={16}/></button><button title="Fullscreen" aria-label="Fullscreen preview" onClick={full}><Maximize size={15}/></button><button className="gf-playstop" onClick={onClose}><Square size={13}/> Stop</button></nav></header>
     <div className="gf-playstage"><div ref={mount} className="gf-phasermount" tabIndex="0" aria-label="Game canvas"/>{(!ready||error||(paused&&!hasPauseHud))&&<div className="gf-playmessage" role="status">{error|| (paused?'Paused':'Loading game…')}</div>}

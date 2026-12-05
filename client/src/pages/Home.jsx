@@ -7,6 +7,7 @@ import {templates} from '../lib/catalog.js';
 import {LinkButton,Logo,Loading} from '../ui/Common.jsx';
 import Header from '../ui/Header.jsx';
 import TemplateCard from '../ui/TemplateCard.jsx';
+import HeroLiveCanvas from '../ui/HeroLiveCanvas.jsx';
 
 const Preview=lazy(()=>import('../engine/Preview.jsx'));
 const steps=[
@@ -24,34 +25,41 @@ export function Footer(){return <footer className="gf-footer"><Logo/><span>Imagi
 
 export default function Home({user}) {
  const [preview,setPreview]=useState(null),[active,setActive]=useState(templates[0]),reduce=useReducedMotion();
+ const tabRefs=useRef([]);
  const {scrollYProgress}=useScroll(),pageProgress=useSpring(scrollYProgress,{stiffness:130,damping:28,restDelta:.001});
- const showcaseY=useTransform(scrollYProgress,[0,.22],[0,-38]);
- const launch=()=>setPreview(createProject({template:active.key}));
+ const launch=()=>setPreview({project:createProject({template:active.key}),fullscreen:true});
  const lineMotion=delay=>reduce?{}:{initial:{y:'110%',opacity:0},animate:{y:0,opacity:1},transition:{duration:.46,delay,ease:[.22,.72,.2,1]}};
+ const onTabKeyDown=(index,event)=>{
+  const last=templates.length-1;
+  let nextIndex=index;
+  if(event.key==='ArrowRight'||event.key==='ArrowDown')nextIndex=index===last?0:index+1;
+  else if(event.key==='ArrowLeft'||event.key==='ArrowUp')nextIndex=index===0?last:index-1;
+  else if(event.key==='Home')nextIndex=0;
+  else if(event.key==='End')nextIndex=last;
+  else return;
+  event.preventDefault();
+  setActive(templates[nextIndex]);
+  tabRefs.current[nextIndex]?.focus();
+ };
  return <div className="gf-site"><motion.div className="gf-scroll-progress" aria-hidden="true" style={{scaleX:pageProgress}}/><Header user={user}/><main className="site-main gf-home">
   <section className="hero gf-hero">
-   <motion.div className="hero-copy" initial={reduce?false:{opacity:0,y:20}} animate={{opacity:1,y:0}} transition={{duration:.72,ease:[.22,.72,.2,1]}}>
+   <motion.div className="hero-copy" initial={reduce?false:{opacity:0,y:16}} animate={{opacity:1,y:0}} transition={{duration:.42,ease:[.22,.72,.2,1]}}>
     <div className="engine-label"><span className="pixel-star"/>A 2D game studio in your browser</div>
-    <h1 className="hero-title"><span className="hero-title-line"><motion.span className="hero-title-word" {...lineMotion(.06)}>Build</motion.span>{' '}<motion.span className="hero-title-word" {...lineMotion(.12)}>a</motion.span>{' '}<motion.span className="hero-title-word" {...lineMotion(.18)}>world.</motion.span></span><span className="hero-title-line accent"><motion.span className="hero-title-word" {...lineMotion(.3)}>Make</motion.span>{' '}<motion.span className="hero-title-word" {...lineMotion(.36)}>it</motion.span>{' '}<motion.span className="hero-title-word" {...lineMotion(.42)}>playable.</motion.span></span></h1>
-    <p>Shape scenes, connect game logic, and playtest as you build. Start with a template or open a blank canvas.</p>
-    <div className="hero-actions"><LinkButton to={user?'/projects/new':'/signup'}><Boxes size={16}/>Start creating<ArrowUpRight size={15}/></LinkButton><button className="gf-button ghost" onClick={launch}><Play size={15} fill="currentColor"/>Play {active.title}</button></div>
-    <div className="hero-proof"><span><i/>No install required</span><b/>Four playable starter worlds</div>
-    <a className="hero-scroll-cue" href="#features"><span>SCROLL TO EXPLORE</span><ArrowDown size={14}/></a>
+    <h1 className="hero-title"><span className="hero-title-line"><motion.span className="hero-title-word" {...lineMotion(.05)}>Build</motion.span>{' '}<motion.span className="hero-title-word" {...lineMotion(.1)}>a</motion.span>{' '}<motion.span className="hero-title-word" {...lineMotion(.15)}>world.</motion.span></span><span className="hero-title-line accent"><motion.span className="hero-title-word" {...lineMotion(.22)}>Make</motion.span>{' '}<motion.span className="hero-title-word" {...lineMotion(.27)}>it</motion.span>{' '}<motion.span className="hero-title-word" {...lineMotion(.32)}>playable.</motion.span></span></h1>
+    <p>Shape scenes, connect visual events, and playtest inside a real browser engine. Open a live starter or build from an empty canvas.</p>
+    <div className="hero-actions"><LinkButton to={'/editor/demo/'+active.key} title={'Edit '+active.title+' in editor'} aria-label={'Start creating — Edit '+active.title+' scene'}><Boxes size={16}/>Start creating<ArrowUpRight size={15}/></LinkButton><button type="button" className="gf-button ghost" onClick={launch}><Play size={15} fill="currentColor"/>Play it</button></div>
+    <div className="hero-proof"><span><i/>Runs in your browser</span><b/><span>Exports one HTML5 file</span><b/><span>No install</span></div>
    </motion.div>
-   <motion.div className="hero-showcase" style={{y:reduce?0:showcaseY}} initial={reduce?false:{opacity:0,scale:.96,x:22}} animate={{opacity:1,scale:1,x:0}} transition={{duration:.85,delay:.12,ease:[.22,.72,.2,1]}}>
+   <motion.div className="hero-showcase" initial={reduce?false:{opacity:0,scale:.98}} animate={{opacity:1,scale:1}} transition={{duration:.42,delay:.08,ease:[.22,.72,.2,1]}}>
     <div className="showcase-window">
-     <button className="showcase-play" aria-label="Play selected world" onClick={launch}><Play size={14} fill="currentColor"/></button>
-     <AnimatePresence mode="wait" initial={false}>
-      <motion.div key={active.key} className="showcase-art" style={{'--showcase-accent':active.color}} initial={reduce?false:{opacity:0,scale:1.025}} animate={{opacity:1,scale:1}} exit={reduce?undefined:{opacity:0,scale:.985}} transition={{duration:.36,ease:[.22,.72,.2,1]}}>
-       <img src={active.image} alt={active.title+' gameplay preview'}/><div className="showcase-shade"/>
-       <div className="showcase-label"><span>{active.genre}</span><b>{active.title}</b></div>
-       <div className="showcase-status"><i/>Ready to play</div>
-      </motion.div>
-     </AnimatePresence>
+     <button type="button" className="showcase-play" aria-label={'Play '+active.title+' in fullscreen preview'} onClick={launch}><Play size={15} fill="currentColor"/></button>
+     <HeroLiveCanvas item={active} reducedMotion={reduce}/>
+     <div className="float-chip" aria-label="Edit this scene"><span className="float-icon"><Layers3 size={14}/></span><span>Every scene is editable</span></div>
+     <div className="showcase-label" style={{'--showcase-accent':active.color}}><span>{active.genre}</span><b>{active.title}</b></div>
+     <div className="showcase-status"><i/>{reduce?'Static preview':'Live engine'}</div>
     </div>
-    {!reduce&&<motion.div className="float-chip float-chip-top" animate={{y:[0,-7,0]}} transition={{duration:4.6,repeat:Infinity,ease:'easeInOut'}}><span className="float-icon"><Layers3 size={15}/></span><span><b>Every scene is editable</b><small>Objects · physics · animation</small></span></motion.div>}
+    <div className="hero-picker" role="tablist" aria-label="Starter game scenes">{templates.map((item,index)=>{const selected=item.key===active.key;return <button key={item.key} ref={el=>{tabRefs.current[index]=el;}} type="button" role="tab" aria-selected={selected} tabIndex={selected?0:-1} onClick={()=>setActive(item)} onKeyDown={e=>onTabKeyDown(index,e)} style={{'--picker-accent':item.color}}><span aria-hidden="true"/>{item.title}</button>;})}</div>
    </motion.div>
-   <div className="hero-picker" aria-label="Choose a starter world">{templates.map(item=><button key={item.key} aria-pressed={item.key===active.key} onClick={()=>setActive(item)} style={{'--picker-accent':item.color}}><span/>{item.title}</button>)}</div>
   </section>
 
   <Reveal as="section" className="feature-rail gf-feature-reveal" id="features" reduce={reduce}>
@@ -68,5 +76,5 @@ export default function Home({user}) {
   </Reveal>
 
   <Reveal as="section" className="closing-banner" reduce={reduce} amount={.2}><div><div className="section-kicker"><span/>Ready when you are</div><h2>Make the game you<br/>want to play.</h2></div><div><LinkButton to={user?'/projects/new':'/signup'}>Start building<ArrowUpRight size={16}/></LinkButton><Link to="/editor/demo/platformer">Explore a playable project<ChevronRight size={15}/></Link></div></Reveal>
- </main><Footer/>{preview&&<Suspense fallback={<Loading>Starting game…</Loading>}><Preview project={preview} assetUrls={{}} onClose={()=>setPreview(null)} onLog={()=>{}}/></Suspense>}</div>;
+ </main><Footer/>{preview&&<Suspense fallback={<Loading>Starting game…</Loading>}><Preview project={preview.project} fullscreen={preview.fullscreen} assetUrls={{}} onClose={()=>setPreview(null)} onLog={()=>{}}/></Suspense>}</div>;
 }

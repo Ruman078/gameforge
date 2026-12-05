@@ -182,17 +182,21 @@ export function createRuntime(Phaser,parent,source,urls={},options={}) {
         this.physics.add.overlap(this.movers,this.bodies,onTouch);
         const world=this.physics.world,step=()=>this.interpreter.step();world.on('worldstep',step);this.events.once('shutdown',()=>world.off('worldstep',step));
       }
-      const keyboard=this.input.keyboard;
-      this.down=ev=>{const key=keyName(ev.code&&ev.code.startsWith('Key')||ev.code==='Space'?ev.code:ev.key);if(this.pressed.has(key))return;this.pressed.add(key);this.interpreter.fire('keyDown',{key});};
-      this.up=ev=>{const key=keyName(ev.code&&ev.code.startsWith('Key')||ev.code==='Space'?ev.code:ev.key);this.pressed.delete(key);this.interpreter.fire('keyUp',{key});};
-      this.blur=()=>this.pressed.clear();
-      keyboard?.on('keydown',this.down);keyboard?.on('keyup',this.up);
-      keyboard?.addCapture(['LEFT','RIGHT','UP','DOWN','SPACE']);
-      window.addEventListener('keydown',this.down,true);
-      window.addEventListener('keyup',this.up,true);
-      this.game.events.on('blur',this.blur);
-      this.input.on('pointerdown',(pointer,views)=>this.interpreter.fire('click',{self:views[0]?.gf}));
-      this.events.once('shutdown',()=>{keyboard?.off('keydown',this.down);keyboard?.off('keyup',this.up);window.removeEventListener('keydown',this.down,true);window.removeEventListener('keyup',this.up,true);this.game.events.off('blur',this.blur);this.pressed.clear();});
+      if (!options.embed) {
+        const keyboard=this.input.keyboard;
+        this.down=ev=>{const key=keyName(ev.code&&ev.code.startsWith('Key')||ev.code==='Space'?ev.code:ev.key);if(this.pressed.has(key))return;this.pressed.add(key);this.interpreter.fire('keyDown',{key});};
+        this.up=ev=>{const key=keyName(ev.code&&ev.code.startsWith('Key')||ev.code==='Space'?ev.code:ev.key);this.pressed.delete(key);this.interpreter.fire('keyUp',{key});};
+        this.blur=()=>this.pressed.clear();
+        keyboard?.on('keydown',this.down);keyboard?.on('keyup',this.up);
+        keyboard?.addCapture(['LEFT','RIGHT','UP','DOWN','SPACE']);
+        window.addEventListener('keydown',this.down,true);
+        window.addEventListener('keyup',this.up,true);
+        this.game.events.on('blur',this.blur);
+        this.input.on('pointerdown',(pointer,views)=>this.interpreter.fire('click',{self:views[0]?.gf}));
+        this.events.once('shutdown',()=>{keyboard?.off('keydown',this.down);keyboard?.off('keyup',this.up);window.removeEventListener('keydown',this.down,true);window.removeEventListener('keyup',this.up,true);this.game.events.off('blur',this.blur);this.pressed.clear();});
+      } else {
+        this.events.once('shutdown',()=>this.pressed.clear());
+      }
       if(tiles){
         const key=tiles.tilesetAssetId?'asset:'+tiles.tilesetAssetId:'tex:'+tiles.texture;
         const solids=new Set((tiles.solid||[]).filter(n=>Number.isInteger(n)&&n>0));
@@ -346,10 +350,14 @@ export function createRuntime(Phaser,parent,source,urls={},options={}) {
     }
   });
   const game=new Phaser.Game({type:Phaser.AUTO,parent,width,height,backgroundColor:project.background,pixelArt:true,roundPixels:true,
-    banner:false,audio:{disableWebAudio:false},scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},
+    banner:false,audio:options.muted?{noAudio:true}:{disableWebAudio:false},scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},
     physics:{default:matter?'matter':'arcade',arcade:{gravity:{y:0}},matter:{gravity:{y:0}}},scene:sceneClasses});
+  if(options.muted&&game.sound)game.sound.mute=true;
   return {
-    game, pause:pauseGame, resume:resumeGame, mute(v){game.sound.mute=!!v;}, debug(v){debug=v;},
+    game, pause:pauseGame, resume:resumeGame, mute(v){if(game.sound)game.sound.mute=!!v;}, debug(v){debug=v;},
+    setInput(k,active){if(!current||current.leaving)return;const key=keyName(k);if(active){if(!current.pressed.has(key)){current.pressed.add(key);current.interpreter.fire('keyDown',{key});}}else if(current.pressed.delete(key)){current.interpreter.fire('keyUp',{key});}},
+    pulseInput(k){if(!current||current.leaving)return;const key=keyName(k);current.pressed.delete(key);current.pressed.add(key);current.interpreter.fire('keyDown',{key});},
+    restartBoot(){if(!current)return;Object.assign(variables,structuredClone(source.variables||{}));current.leaving=false;current.pressed.clear();current.scene.start(bootScene.id);},
     destroy(){hasStopped=true;game.destroy(true);current=null;},
     inspect(){return current?{scene:current.scene.key,variables:{...current.worldVariables},entities:[...current.records.values()].map(e=>({id:e.id,tag:e.def.tag,name:e.def.name,x:Math.round(e.view.x),y:Math.round(e.view.y),vx:Math.round(e.view.body?.velocity?.x||0),vy:Math.round(e.view.body?.velocity?.y||0)}))}:null;},
   };
