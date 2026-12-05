@@ -770,8 +770,12 @@
   padding: var(--gf-space-6) var(--gf-space-4);
 }
 
-.empty-library svg {
+.empty-library > svg {
   color: var(--gf-text-muted);
+}
+
+.empty-library .gf-button.primary svg {
+  color: var(--gf-accent-contrast);
 }
 
 .empty-library h3 {

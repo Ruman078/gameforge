@@ -758,10 +758,10 @@
 .gf-world-size-badge {
   position: absolute;
   left: 0;
-  bottom: calc(100% + 10px);
+  top: calc(100% + 8px);
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(20, 19, 28, 0.88);
+  background: rgba(20, 19, 28, 0.9);
   border: 1px solid rgba(180, 147, 255, 0.35);
   color: #e2daf8;
   font: 12px / 1.2 var(--gf-font-mono, Consolas, monospace);
@@ -2136,10 +2136,11 @@
   .gf-edhead { height: 42px; }
   .gf-edhead .gf-edbrand { font-size: 16px; }
   .gf-edbrand img { width: 22px; height: 22px; }
-  .gf-toolbar { height: 42px; }
-  .gf-toolbar .gf-tool { width: 26px; height: 26px; }
+  .gf-toolbar { height: 42px; gap: 4px; padding: 0 6px; }
+  .gf-toolbar .gf-tool { width: 25px; height: 25px; }
   .gf-toolbar .gf-guidetools, .gf-toolbaradd > span, .gf-toolbaradd { display: none !important; }
-  .gf-toolbar .gf-play { padding: 0 10px; }
+  .gf-toolbar .gf-play { height: 28px; padding: 0 9px; font-size: 12px; }
+  .gf-export > button { height: 28px; padding: 0 7px; font-size: 12px; gap: 4px; }
   .gf-docktabs { gap: 0; padding: 0 4px; overflow: auto; }
   .gf-docktabs > button:not(.gf-tool) { font-size: 12px; padding: 0 8px; gap: 4px; }
   .gf-dockbar { padding: 4px 6px; gap: 4px; }

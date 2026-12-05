@@ -655,9 +655,9 @@ a {
 }
 
 .hero-picker {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--gf-space-2);
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
   padding: var(--gf-space-1);
   border: 1px solid var(--gf-border);
   border-radius: var(--gf-radius-lg);
@@ -665,10 +665,11 @@ a {
 }
 
 .hero-picker > button {
+  flex: 1 1 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--gf-space-2);
+  gap: 7px;
   min-height: 44px;
   padding: 8px 10px;
   border: 1px solid transparent;
@@ -678,8 +679,6 @@ a {
   font-size: var(--gf-text-sm);
   font-weight: 600;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   transition: color var(--gf-dur-fast) var(--gf-ease-out), border-color var(--gf-dur-fast) var(--gf-ease-out), background-color var(--gf-dur-fast) var(--gf-ease-out);
 }
 
@@ -698,8 +697,9 @@ a {
   background: color-mix(in srgb, var(--picker-accent, var(--gf-accent)) 16%, var(--gf-surface-raised));
 }
 
-@media (max-width: 570px) {
+@media (max-width: 640px) {
   .hero-picker {
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -1302,10 +1302,26 @@ a {
     min-height: 44px;
     padding: 8px 0;
   }
-  .mobile-menu {
+  .mobile-menu,
+  .gf-logo,
+  .nav-sign {
     display: inline-flex;
+    align-items: center;
     min-width: 44px;
     min-height: 44px;
+  }
+  .nav-sign {
+    justify-content: center;
+    padding-inline: 6px;
+  }
+  .hero-picker button,
+  .ed-callout-tabs button,
+  .footer-cols a,
+  .library-filters button,
+  .gallery-card-foot a {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
   }
   .gf-hero {
     grid-template-columns: 1fr;
@@ -1324,27 +1340,28 @@ a {
 
 @media (max-width: 570px) {
   .gf-header-inner {
-    gap: var(--gf-space-2);
+    padding-inline: 12px;
+    gap: 4px;
   }
   .gf-logo {
-    font-size: 18px;
-    gap: 6px;
+    font-size: 16.5px;
+    gap: 5px;
   }
   .gf-logo img {
     width: 24px;
     height: 24px;
   }
   .nav-end {
-    gap: 6px;
+    gap: 4px;
   }
   .nav-sign {
     font-size: var(--gf-text-sm);
     white-space: nowrap;
-    padding-inline: 4px;
+    padding-inline: 6px;
   }
   .gf-header .gf-button.nav-start {
     min-height: 44px;
-    padding: 8px 11px;
+    padding: 6px 10px;
     font-size: var(--gf-text-sm);
   }
   .template-grid {

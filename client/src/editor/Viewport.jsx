@@ -324,8 +324,9 @@ export const Viewport = forwardRef(function Viewport(
 
   const sorted = scene.objects.map((o, i) => ({ o, i })).sort((a, b) => (a.o.zIndex ?? a.o.z ?? 0) - (b.o.zIndex ?? b.o.z ?? 0) || a.i - b.i);
   const draft = drag?.mode === 'tile' ? { layerId: drag.layerId, cells: drag.cells } : null;
-  const xTicks = Array.from({ length: Math.min(16, Math.floor(width / 100) + 1) }, (_, idx) => idx * 100);
-  const yTicks = Array.from({ length: Math.min(12, Math.floor(height / 100) + 1) }, (_, idx) => idx * 100);
+  const tickStep = scale < 0.38 ? 400 : scale < 0.72 ? 200 : 100;
+  const xTicks = Array.from({ length: Math.min(16, Math.floor(width / tickStep) + 1) }, (_, idx) => idx * tickStep);
+  const yTicks = Array.from({ length: Math.min(12, Math.floor(height / tickStep) + 1) }, (_, idx) => idx * tickStep);
 
   return (
     <div
