@@ -1,0 +1,27 @@
+{
+  "name": "gameforge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.js",
+    "dev": "node scripts/dev.js",
+    "dev:client": "npm run dev --workspace @gameforge/client",
+    "dev:server": "npm run dev --workspace @gameforge/server",
+    "build": "npm run build --workspace @gameforge/client",
+    "test": "node scripts/test.js",
+    "test:e2e": "node tests/acceptance.js",
+    "db:migrate": "npm run db:migrate --workspace @gameforge/server",
+    "db:seed": "npm run db:seed --workspace @gameforge/server"
+  },
+  "devDependencies": {
+    "playwright": "1.58.1"
+  }
+}

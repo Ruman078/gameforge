@@ -1,0 +1,96 @@
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {mkdtemp,mkdir,writeFile,readFile,rm} from 'node:fs/promises';
+import {join,dirname,resolve,sep} from 'node:path';
+import {tmpdir} from 'node:os';
+import {createServer} from 'node:http';
+import express from 'express';
+import JSZip from 'jszip';
+import {browser,observePhaser} from './browser.js';
+import {serveTest,listen,close} from './serve-test.js';
+
+const env=await serveTest(),b=await browser(),page=await b.newPage({viewport:{width:1440,height:960},acceptDownloads:true});
+await observePhaser(page);
+page.setDefaultTimeout(10000);
+const temp=await mkdtemp(join(tmpdir(),'gameforge-acceptance-')),email='qa-'+randomUUID()+'@example.test',password=randomUUID()+'a9';
+const pageErrors=[];page.on('pageerror',e=>pageErrors.push(e.message));
+const button=name=>page.getByRole('button',{name,exact:true});
+const input=name=>page.getByLabel(name,{exact:true});
+const activeDialog=()=>page.locator('dialog[open]').last();
+let standalone,step='start';
+function phase(note){step=note;console.log('• '+note);}
+async function menu(name,item){await button(name).click();await page.getByRole('menuitem',{name:item,exact:false}).click();}
+async function newScene(name){await menu('Scene','New scene');const dlg=activeDialog();await dlg.getByLabel('Scene name').fill(name);await dlg.getByRole('button',{name:'Create',exact:true}).click();}
+async function add(type){await page.locator('.gf-toolbaradd').click();await activeDialog().getByRole('button',{name:type,exact:true}).click();}
+async function edit(values){for(const [field,value] of Object.entries(values)){const el=input(field);if(await el.evaluate(n=>n.tagName)==='SELECT')await el.selectOption(value);else await el.fill(String(value));}}
+async function addBuiltIn(name){await page.getByTitle(name+' · drag into the viewport or click for details').click();await activeDialog().getByRole('button',{name:'Add to scene'}).click();}
+async function rule(name,trigger,args,actions,condition){
+ await button('Add event').click();const d=activeDialog();await d.getByLabel('Event name').fill(name);await d.getByLabel('Trigger',{exact:true}).selectOption(trigger);
+ async function fields(scope,props){for(const [label,value] of Object.entries(props)){const el=scope.getByLabel(label,{exact:true});if(await el.evaluate(n=>n.tagName)==='SELECT')await el.selectOption(value);else await el.fill(String(value));}}
+ await fields(d.locator('section').first(),args);
+ if(condition){await d.getByRole('button',{name:'Add condition'}).click();const c=d.locator('.gf-entry').last();await c.getByLabel('Condition',{exact:true}).selectOption(condition.type);await fields(c,condition.fields);}
+ for(const [type,props] of actions){await d.getByRole('button',{name:'Add action'}).click();const row=d.locator('.gf-entry').last();await row.getByLabel('Action',{exact:true}).selectOption(type);await fields(row,props);}
+ await d.getByRole('button',{name:'Save event'}).click();
+}
+async function actualGameTest(target){
+ async function waitStep(label,predicate,arg){
+  try { await target.waitForFunction(predicate,arg); }
+  catch(error) {
+   const state=await target.evaluate(()=>{const s=window.acceptanceGame.scene.getScenes(true)[0];return {variables:{...s.worldVariables},entities:[...s.records.values()].map(e=>({tag:e.def.tag,x:e.view.x,y:e.view.y,blocked:e.view.body?.blocked,alive:e.alive}))};});
+   throw new Error(label+' failed: '+error.message+' Runtime state: '+JSON.stringify(state));
+  }
+ }
+ await waitStep('create entities',()=>window.acceptanceGame?.scene.getScenes(true)[0]?.records?.size>=7);
+ await waitStep('initial grounded',()=>{const s=window.acceptanceGame.scene.getScenes(true)[0];const p=[...s.records.values()].find(e=>e.def.tag==='player');return !!p.view.body?.blocked.down;});
+ const y=await target.evaluate(()=>[...window.acceptanceGame.scene.getScenes(true)[0].records.values()].find(e=>e.def.tag==='player').view.y);
+ await target.keyboard.down('Space');
+ await waitStep('jump',y=>[...window.acceptanceGame.scene.getScenes(true)[0].records.values()].find(e=>e.def.tag==='player')?.view.y<y-12,y);
+ await target.keyboard.up('Space');
+ await waitStep('landing',()=>[...window.acceptanceGame.scene.getScenes(true)[0].records.values()].find(e=>e.def.tag==='player')?.view.body.blocked.down);
+ await target.keyboard.down('ArrowRight');
+ await waitStep('first pickup',()=>window.acceptanceGame.scene.getScenes(true)[0]?.worldVariables?.Score===1);
+ await target.keyboard.up('ArrowRight');
+ const lives=await target.evaluate(()=>{const s=window.acceptanceGame.scene.getScenes(true)[0];return {coins:[...s.records.values()].filter(e=>e.def.tag==='coin').length,text:[...s.records.values()].filter(e=>e.def.type==='text').map(e=>e.view.text)};});
+ assert.equal(lives.coins,2);assert(lives.text.includes('Score 1'));
+ await target.keyboard.down('ArrowRight');
+ await target.waitForFunction(()=>window.acceptanceGame.scene.getScenes(true)[0]?.worldVariables?.Score===3);
+ await target.waitForFunction(()=>window.acceptanceGame.scene.getScenes(true)[0]?.records && [...window.acceptanceGame.scene.getScenes(true)[0].records.values()].some(e=>e.def.text==='Game over'));
+ await target.keyboard.up('ArrowRight');
+}
+try{
+ phase('Register, sign out, and sign in');await page.goto(env.base+'/signup');await input('Username').fill('TestCreator');await input('Email address').fill(email);await input('Password').fill(password);await button('Create account').click();await page.waitForURL('**/projects');
+ await page.getByTitle('Sign out').click();await page.waitForURL(env.base+'/');await page.goto(env.base+'/signin');await input('Email address').fill(email);await input('Password').fill(password);await button('Sign in').click();await page.waitForURL('**/projects');
+ phase('Create an empty platformer and two scenes');await page.getByRole('link',{name:'Create project'}).first().click();await input('Project name').fill('Acceptance world');await input('Width (px)').fill('800');await input('Height (px)').fill('600');await activeDialog().getByRole('button',{name:'Create project'}).click();await page.waitForURL('**/editor/*');
+ await newScene('Gameplay');const main=await input('Active scene').inputValue();await button('Manage scenes').click();await button('Set as startup scene').click();await activeDialog().getByRole('button',{name:'Close dialog'}).click();
+ await newScene('Game over');const end=await input('Active scene').inputValue();await add('Text');await edit({'Text content':'Game over'});await input('Active scene').selectOption(main);
+ phase('Upload and drag a sprite, configure physics, and build ground');await page.locator('.gf-assets input[type=file]').setInputFiles('client/public/art/hero.png');
+ const asset=page.getByTitle('hero.png · drag into the viewport or click for details');await asset.dragTo(input('Interactive scene viewport'));
+ await edit({'Object name':'Player','Tag':'player','Position X':100,'Position Y':365,'Width':42,'Height':48,'Body type':'dynamic'});
+ await add('Rectangle');await edit({'Object name':'Ground','Tag':'ground','Position X':400,'Position Y':500,'Width':800,'Height':64,'Body type':'static'});
+ phase('Create, duplicate, and position collectibles and an enemy');await addBuiltIn('Sun coin');await edit({'Position X':210,'Position Y':443});
+ for(const x of [320,425]){await menu('Edit','Duplicate');await edit({'Position X':x,'Position Y':443});}
+ await addBuiltIn('Bramble slime');await edit({'Position X':585,'Position Y':448});
+ await add('Text');await edit({'Object name':'Score text','Text content':'Score {Score}','Position X':100,'Position Y':40});
+ phase('Author movement, grounded jump, pickup, score, and transition rules');await page.getByRole('tab',{name:'Events',exact:true}).click();await button('Variables').click();await input('New variable').fill('Score');await button('Add variable').click();await activeDialog().getByRole('button',{name:'Close dialog'}).click();
+ await rule('Walk','keyHeld',{Key:'RIGHT'},[['velocityX',{Target:'player',Value:260}]]);
+ await rule('Stop','keyUp',{Key:'RIGHT'},[['velocityX',{Target:'player',Value:0}]]);
+ await rule('Jump','keyDown',{Key:'SPACE'},[['jump',{Target:'player',Value:450}]],{type:'grounded',fields:{Target:'player'}});
+ await rule('Pick up coin','overlap',{'First object':'player','Other object':'coin'},[['addVariable',{Variable:'Score',Value:1}],['destroy',{Target:'$other'}]]);
+ await rule('Enemy contact','overlap',{'First object':'player','Other object':'enemy'},[['changeScene',{'Destination scene':end}]]);
+ phase('Play using the keyboard, collect individual coins, and transition');await button('Play').click();await actualGameTest(page);await button('Stop').click();
+ assert.equal(await page.locator('.gf-world [data-entity]').count(),7);
+ phase('Save, refresh, restore assets and scenes from PostgreSQL');await button('Save project').click();await page.locator('.gf-status').getByText('Saved',{exact:true}).waitFor();await page.reload();await page.getByRole('tab',{name:'Assets',exact:true}).waitFor();
+ assert.equal(await input('Active scene').inputValue(),main);assert.equal(await page.locator('.gf-world [data-entity]').count(),7);assert.equal(await page.locator('.gf-assets .gf-assetname').getByText('hero.png',{exact:true}).count(),1);
+ phase('Download playable ZIP and serve it from an independent origin');
+ const downloadPromise=page.waitForEvent('download');await menu('Export','Export HTML5 game');const download=await downloadPromise;const zip=await JSZip.loadAsync(await readFile(await download.path()));
+ for(const file of ['index.html','game.js','runtime/phaser.min.js','runtime/runtime.js','data/project.json'])assert(zip.file(file),file);
+ for(const entry of Object.values(zip.files)){if(entry.dir)continue;const path=resolve(temp,entry.name);assert(path.startsWith(resolve(temp)+sep));await mkdir(dirname(path),{recursive:true});await writeFile(path,await entry.async('nodebuffer'));}
+ const staticApp=express();staticApp.use(express.static(temp));standalone=createServer(staticApp);const origin=await listen(standalone);const independent=await b.newContext();const game=await independent.newPage();await observePhaser(game);const urls=[];game.on('request',r=>urls.push(r.url()));game.on('pageerror',e=>pageErrors.push(e.message));await game.goto(origin);await actualGameTest(game);assert(urls.every(url=>url.startsWith(origin+'/')||url.startsWith('blob:')||url.startsWith('data:')));await independent.close();
+ assert.deepEqual(pageErrors,[]);console.log('PASS · Complete authoring, persistence, preview and standalone export scenario.');
+}catch(error){
+ await mkdir('.local',{recursive:true});await page.screenshot({path:'.local/acceptance-failure.png'}).catch(()=>{});
+ const diagnostic=await env.pool.query('SELECT definition FROM events WHERE project_id IN (SELECT p.id FROM projects p JOIN users u ON u.id=p.user_id WHERE u.email=$1) ORDER BY position',[email]);
+ await writeFile('.local/acceptance-rules.json',JSON.stringify(diagnostic.rows,null,2));
+ console.error('Failed during '+step);throw error;
+}
+finally{await b.close();if(standalone)await close(standalone);await env.pool.query('DELETE FROM users WHERE email=$1',[email]);await env.stop();await rm(temp,{recursive:true,force:true});}

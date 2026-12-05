@@ -1,0 +1,1 @@
+export function applyTheme(prefs={}){const root=document.documentElement;root.dataset.theme=prefs.theme||'dark';if(/^#[a-fA-F0-9]{6}$/.test(prefs.accent||''))root.style.setProperty('--accent',prefs.accent);else root.style.removeProperty('--accent');}

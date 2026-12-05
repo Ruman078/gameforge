@@ -1,0 +1,198 @@
+import React,{lazy,Suspense,useCallback,useEffect,useRef,useState} from 'react';
+import {useStore} from 'zustand';
+import {ArrowLeft,Box,Check,CheckCheck,ChevronRight,Clapperboard,Code2,Copy,Download,Eye,FileBox,Film,Folder,Gamepad2,Grid2X2,Grid3x3,Hand,Keyboard,Layers,LayoutPanelLeft,LoaderCircle,Magnet,Maximize2,Menu as MenuIcon,MousePointer2,Move,PanelLeft,PanelRight,Play,Plus,Redo2,RotateCw,Save,Scale,ScanLine,Search,Shapes,SlidersHorizontal,Square,Terminal,Undo2,Workflow,X,ZoomIn} from 'lucide-react';
+import {createEditorStore,activeScene} from './store.js';
+import {Dialog,Field,Menu,NumberField,Prompt,Tool} from './controls.jsx';
+import {Viewport} from './Viewport.jsx';
+import {Hierarchy} from './Hierarchy.jsx';
+import Inspector from './Inspector.jsx';
+import {Assets,art} from './Assets.jsx';
+import {Tiles} from './Tiles.jsx';
+import {Events,Variables} from './Events.jsx';
+import {Animations} from './Animations.jsx';
+import {AddObject,ManageScenes,PreferencesDialog,ProjectSettings,Shortcuts} from './Settings.jsx';
+import {AddHud} from './Hud.jsx';
+import {Prefabs} from './Prefabs.jsx';
+import {GuideTour,Versions} from './Versions.jsx';
+import {usePersistence} from './persistence.js';
+import {applyTheme} from '../lib/theme.js';
+import './editor.css';
+const Scripts=lazy(()=>import('./Scripts.jsx'));
+const Preview=lazy(()=>import('../engine/Preview.jsx'));
+const defaults={left:215,right:248,bottom:205,showLeft:true,showRight:true,showBottom:true,grid:false,snap:false,gridSize:32,colliders:false};
+const tools=[['select','Select',MousePointer2,'V'],['move','Move',Move,'M'],['rotate','Rotate',RotateCw,'R'],['scale','Scale',Scale,'S'],['pan','Pan',Hand,'Space']];
+const tabs=[['assets','Assets',Folder],['tiles','Tiles',Grid3x3],['events','Events',Workflow],['animations','Animation',Film],['scripts','Scripts',Code2],['console','Console',Terminal]];
+const mimeAliases={'audio/x-wav':'audio/wav','audio/wave':'audio/wav','audio/mp3':'audio/mpeg','image/jpg':'image/jpeg','application/ogg':'audio/ogg'};
+const allowedMimes=new Set(['image/png','image/webp','image/jpeg','audio/wav','audio/mpeg','audio/ogg']);
+const extToMime={png:'image/png',webp:'image/webp',jpg:'image/jpeg',jpeg:'image/jpeg',wav:'audio/wav',mp3:'audio/mpeg',ogg:'audio/ogg'};
+function fileMime(file){const m=mimeAliases[file.type]||file.type;if(m)return m;const ext=file.name.split('.').pop()?.toLowerCase();return extToMime[ext]||'';}
+function usableLayout(raw={}){const v={...defaults};for(const [k,base] of Object.entries(defaults)){if(typeof raw?.[k]!==typeof base)continue;v[k]=typeof base==='boolean'?raw[k]:Math.max(k==='gridSize'?2:125,Math.min(k==='gridSize'?256:520,Number(raw[k])||base));}return v}
+export default function Editor({initialProject,projectId,initialRevision=1,assetUrls:initialUrls={},api,onExit,onAuthRequired,onSaved}){
+ const [store]=useState(()=>createEditorStore(initialProject));const state=useStore(store),{doc,selected,sceneId}=state,scene=activeScene(state);
+ const [layout,setLayout]=useState(defaults),[themePrefs,setThemePrefs]=useState(()=>({theme:document.documentElement.dataset.theme||'dark',accent:document.documentElement.style.getPropertyValue('--accent')||''})),[prefsReady,setPrefsReady]=useState(false),[tourOffer,setTourOffer]=useState(false),[tool,setTool]=useState('select'),[tab,setTab]=useState('assets');
+ const [urls,setUrls]=useState(initialUrls),[dialog,setDialog]=useState(''),[prompt,setPrompt]=useState(null),[confirm,setConfirm]=useState(null),[preview,setPreview]=useState(null);
+ const [log,setLog]=useState(()=>[{time:new Date().toLocaleTimeString(),level:'info',source:'editor',message:'Opened '+initialProject.name,count:1}]),[logSearch,setLogSearch]=useState(''),[logLevel,setLogLevel]=useState('all'),[toast,setToast]=useState(''),[busy,setBusy]=useState(''),[zoom,setZoom]=useState(100),[focus,setFocus]=useState(false),[mobilePanel,setMobilePanel]=useState(''),[online,setOnline]=useState(navigator.onLine),[tileSession,setTileSession]=useState(null);
+ const view=useRef(),coords=useRef(),size=useRef(),resize=useRef(null),timer=useRef(),addedUrls=useRef([]),prefsChanged=useRef(false),importArchive=useRef(null);
+ const object=scene.objects.find(o=>selected.includes(o.id));
+ const logLine=useCallback((message,level='info',source='editor')=>{
+  const text=String(message);
+  const autoLevel=level!=='info'?level:/fail|error|conflict|invalid|stopped|exceeded|missing/i.test(text)?'error':/warn|skip|offline|unsaved/i.test(text)?'warn':'info';
+  setLog(ls=>{
+   const prev=ls.at(-1);
+   if(prev&&prev.message===text&&prev.level===autoLevel&&prev.source===source){
+    return [...ls.slice(0,-1),{...prev,time:new Date().toLocaleTimeString(),count:(prev.count||1)+1}];
+   }
+   return [...ls.slice(-199),{time:new Date().toLocaleTimeString(),level:autoLevel,source,message:text,count:1}];
+  });
+ },[]);
+ const notify=useCallback((message,level='info')=>{setToast(message);logLine(message,level,'editor');clearTimeout(timer.current);timer.current=setTimeout(()=>setToast(''),4800)},[logLine]);
+ const {status,flush,isDirty,revision,adopt}=usePersistence({store,projectId,initialRevision,api,onSaved,onError:msg=>notify(msg,'error')});
+ const prefs=update=>{prefsChanged.current=true;setLayout(l=>({...l,...(typeof update==='function'?update(l):update)}))};
+ useEffect(()=>{let stopped=false;if(projectId)api.getPrefs().then(p=>{if(!stopped&&!prefsChanged.current){setLayout(usableLayout(p.editorLayout));setThemePrefs({theme:p.theme||'dark',accent:p.accent||''});setTourOffer(!p.editorTourDismissed)}}).catch(e=>{if(!stopped)logLine(e.message,'warn','prefs')}).finally(()=>{if(!stopped)setPrefsReady(true)});return()=>{stopped=true}},[api,projectId,logLine]);
+ useEffect(()=>{if(!prefsReady||!prefsChanged.current||!projectId)return;const t=setTimeout(()=>api.setPrefs({editorLayout:layout}).catch(e=>notify(e.message,'error')),650);return()=>clearTimeout(t)},[prefsReady,layout,projectId,api,notify]);
+ useEffect(()=>{const update=()=>setOnline(navigator.onLine);window.addEventListener('online',update);window.addEventListener('offline',update);return()=>{window.removeEventListener('online',update);window.removeEventListener('offline',update);clearTimeout(timer.current);addedUrls.current.forEach(u=>URL.revokeObjectURL(u));}},[]);
+ function updateThemePrefs(patch){
+  const next={...themePrefs,...patch};
+  setThemePrefs(next);applyTheme(next);
+  if(projectId)api.setPrefs({theme:next.theme,accent:next.accent||null}).catch(e=>notify(e.message,'error'));
+ }
+ function dismissTour(){setTourOffer(false);if(projectId)api.setPrefs({editorTourDismissed:true}).catch(e=>notify(e.message,'error'))}
+ async function restoreVersion(result){adopt(result);for(const a of result.document.assets){if(urls[a.id])continue;const url=await api.assetUrl(projectId,a.id);addedUrls.current.push(url);setUrls(old=>({...old,[a.id]:url}))}logLine('Restored saved version')}
+ function addAt(info,p={x:(scene.width||doc.width)/2,y:(scene.height||doc.height)/2}){
+  const a=(info.id?doc.assets.find(entry=>entry.id===info.id):art.find(item=>item.texture===info.texture))||info;
+  if(!a||!a.mime?.startsWith('image/'))return;
+  state.addObject('sprite',{name:a.name.replace(/\.[^.]+$/,''),width:a.width||64,height:a.height||64,assetId:a.id||null,texture:a.texture||null,body:a.body||'none',tag:a.tag||'',x:Math.round(p.x),y:Math.round(p.y)});
+ }
+ async function files(input,p){
+  if(busy)return;const files=[...input];if(!files.length)return;setBusy('import');
+  try{
+   for(const file of files){
+    const mime=fileMime(file);
+    if(!allowedMimes.has(mime)||file.size>10*1024*1024)throw new Error('Choose a PNG, JPEG, WebP, MP3, OGG or WAV file under 10 MB.');
+    let a;const url=URL.createObjectURL(file);addedUrls.current.push(url);
+    if(projectId){({asset:a}=await api.uploadAsset(projectId,file))}
+    else {a={id:crypto.randomUUID(),name:file.name,mime,size:file.size,createdAt:new Date().toISOString()};if(mime.startsWith('image/')){const img=new Image();img.src=url;await img.decode();a.width=img.naturalWidth;a.height=img.naturalHeight;}}
+    setUrls(old=>({...old,[a.id]:url}));state.commit(d=>d.assets.push(a),'Imported '+a.name);if(p && a.mime.startsWith('image/'))addAt(a,p);
+   }
+   notify('Imported '+files.length+' asset'+(files.length===1?'':'s'));
+  }catch(e){notify(e.message,'error')}finally{setBusy('')}
+ }
+ async function removeAsset(asset){
+  if(!asset?.id||busy)return;
+  if(projectId){
+   setBusy('delete');
+   try{
+    await api.deleteAsset(projectId,asset.id);
+   }catch(e){notify(e.message,'error');setBusy('');return;}
+   setBusy('');
+  }
+  state.commit(d=>{
+   d.assets=d.assets.filter(a=>a.id!==asset.id);
+   for(const s of d.scenes){
+    for(const o of s.objects)if(o.assetId===asset.id)o.assetId=null;
+    if(s.tilemap?.tilesetAssetId===asset.id)s.tilemap.tilesetAssetId=null;
+   }
+  },'Deleted asset '+asset.name);
+  if(urls[asset.id]){URL.revokeObjectURL(urls[asset.id]);setUrls(old=>{const n={...old};delete n[asset.id];return n});}
+  notify('Removed '+asset.name);
+ }
+ async function save(){if(!projectId){try{await onAuthRequired?.(store.getState().doc,urls)}catch(e){notify(e.message,'error')}return}if(await flush())notify('Project saved')}
+ async function leave(target){
+  const done=()=>target?window.location.assign(target):onExit?.();
+  if(!projectId&&isDirty()){setConfirm({title:'Leave this project?',message:'This workspace has unsaved changes. Export a project copy or sign in to keep them.',label:'Leave editor',run:done});return}
+  if(projectId&&isDirty()){
+   const ok=await flush();
+   if(!ok){setConfirm({title:'Unsaved changes',message:'Could not save your latest changes to PostgreSQL. Leave anyway and discard unsaved edits?',label:'Leave without saving',run:done});return}
+  }
+  done();
+ }
+ async function duplicateProj(){
+  if(!projectId||busy)return;
+  setBusy('duplicate');
+  try{if(isDirty()&&!await flush())return;const dup=await api.duplicateProject(projectId);window.location.assign('/editor/'+dup.id);}
+  catch(e){notify(e.message,'error')}finally{setBusy('')}
+ }
+ async function onArchivePicked(file){
+  if(!file||busy)return;setBusy('import');
+  try{
+   const {importProject}=await import('../engine/export.js');
+   const {document:nextDoc,files:nextFiles}=await importProject(file);
+   if(projectId){const res=await api.importProject(nextDoc,nextFiles);window.location.assign('/editor/'+res.id);}
+   else{
+    const nextUrls={};
+    for(const f of nextFiles){const u=URL.createObjectURL(f.file);addedUrls.current.push(u);nextUrls[f.assetId]=u;}
+    setUrls(nextUrls);
+    store.setState({doc:nextDoc,sceneId:nextDoc.startupSceneId||nextDoc.scenes[0].id,selected:[],past:[],future:[],serial:state.serial+1,lastAction:'Imported archive'});
+    notify('Imported project '+nextDoc.name);
+   }
+  }catch(e){notify(e.message,'error')}finally{setBusy('')}
+ }
+ function play(startSceneId){setPreview({doc:structuredClone(store.getState().doc),startSceneId});logLine('Started preview', 'info', 'runtime')}
+ async function exportFile(kind){if(busy)return;setBusy('export');try{const lib=await import('../engine/export.js');await lib[kind==='game'?'exportGame':'exportProject'](store.getState().doc,urls);notify(kind==='game'?'HTML5 game exported':'Project archive exported')}catch(e){notify(e.message,'error')}finally{setBusy('')}}
+ const addObj=()=>setDialog('object'),rename=o=>o&&setPrompt({title:'Rename object',label:'Object name',initial:o.name,onSubmit:v=>state.patchObjects([o.id],{name:v},'Renamed object')});
+ function newScene(){setPrompt({title:'Create scene',label:'Scene name',initial:'Scene '+(doc.scenes.length+1),confirm:'Create',onSubmit:state.addScene})}
+ function renameScene(){setPrompt({title:'Rename scene',label:'Scene name',initial:scene.name,onSubmit:name=>state.commit((_,s)=>{s.name=name},'Renamed scene')})}
+ function deleteScene(){setConfirm({title:'Delete '+scene.name+'?',message:'This removes the scene and its objects. You can undo this change.',label:'Delete scene',run:state.deleteScene})}
+ function showTab(id){setTab(id);prefs({showBottom:true});setFocus(false);setMobilePanel('')}
+ async function toggleFullscreen(){try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch(e){notify(e.message,'warn')}}
+ const menu=(label,action,key,disabled)=>({label,action,key,disabled});
+ const menus={
+  File:[...(projectId?[menu('New project',()=>leave('/projects/new')),menu('Open project',()=>leave())]:[]),menu('Save project',save,'Ctrl S'),...(projectId?[menu('Duplicate project',duplicateProj,'',!!busy)]:[]),menu('Import project',()=>importArchive.current?.click(),'',!!busy),'-',menu('Export game',()=>exportFile('game')),menu('Export project',()=>exportFile('project')),'-',menu('Project settings',()=>setDialog('project')),menu('Return to dashboard',()=>leave())],
+  Edit:[menu('Undo',state.undo,'Ctrl Z',!state.past.length),menu('Redo',state.redo,'Ctrl Shift Z',!state.future.length),'-',menu('Copy',state.copy,'Ctrl C',!selected.length),menu('Cut',()=>{state.copy();state.deleteObjects()},'Ctrl X',!selected.length),menu('Paste',state.paste,'Ctrl V',!state.clipboard.length),menu('Duplicate',state.duplicate,'Ctrl D',!selected.length),menu('Delete',state.deleteObjects,'Del',!selected.length),menu('Select all',()=>state.select(scene.objects.map(o=>o.id)),'Ctrl A'),'-',menu('Preferences',()=>setDialog('prefs'))],
+  View:[menu('Hierarchy',()=>prefs({showLeft:!layout.showLeft})),menu('Inspector',()=>prefs({showRight:!layout.showRight})),menu('Bottom panel',()=>prefs({showBottom:!layout.showBottom})),menu('Focus mode',()=>setFocus(!focus)),menu('Toggle grid',()=>prefs({grid:!layout.grid}),'G'),menu('Toggle snap',()=>prefs({snap:!layout.snap})),menu('Toggle colliders',()=>prefs({colliders:!layout.colliders})),'-',menu('Zoom in',()=>view.current?.zoomIn()),menu('Zoom out',()=>view.current?.zoomOut()),menu('Fit scene',()=>view.current?.reset(),'0'),menu('Focus selection',()=>view.current?.focus(),'F'),menu('Fullscreen editor',toggleFullscreen),menu('Viewport settings',()=>setDialog('viewport')),menu('Reset layout',()=>{prefs(defaults);setFocus(false);view.current?.reset()})],
+  Scene:[menu('New scene',newScene),menu('Rename scene',renameScene),menu('Duplicate scene',state.duplicateScene),menu('Delete scene',deleteScene,'',doc.scenes.length<2),menu('Set as startup scene',()=>state.commit(d=>{d.startupSceneId=scene.id},'Set startup scene'),'',doc.startupSceneId===scene.id),menu('Manage scenes',()=>setDialog('scenes')),menu('Edit tilemap',()=>showTab('tiles'))],
+  Object:[menu('Add object',addObj),menu('Add UI / HUD',()=>setDialog('hud')),menu('Prefab library',()=>setDialog('prefabs')),'-',menu('Rename',()=>rename(object),'F2',!object),menu('Duplicate',state.duplicate,'Ctrl D',!object),menu('Delete',state.deleteObjects,'Del',!object)],
+  Project:[...(projectId?[menu('Version history',()=>setDialog('versions'))]:[]),menu('Project settings',()=>setDialog('project')),menu('Variables',()=>setDialog('variables')),menu('Play startup scene',()=>play(),'F5'),menu('Play current scene',()=>play(scene.id))],
+  Help:[menu('Editor tour',()=>setDialog('tour')),menu('Keyboard shortcuts',()=>setDialog('shortcuts')),menu('Editor guide',()=>window.open('/guide','_blank','noopener,noreferrer')),menu('About GameForge',()=>window.open('/about','_blank','noopener,noreferrer'))]
+ };
+ const actions=useRef();actions.current=e=>{
+  if(preview||dialog||prompt||confirm||document.querySelector('dialog[open]')||e.target.closest('input,textarea,select,[contenteditable=true],.monaco-editor'))return;
+  const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
+  if(mod){const f={s:save,z:e.shiftKey?state.redo:state.undo,y:state.redo,c:state.copy,x:()=>{state.copy();state.deleteObjects()},v:state.paste,d:state.duplicate,a:()=>state.select(scene.objects.map(o=>o.id))}[k];if(f){e.preventDefault();f()}return}
+  const direction={arrowleft:[-1,0],arrowright:[1,0],arrowup:[0,-1],arrowdown:[0,1]}[k];
+  if(direction){e.preventDefault();const step=e.shiftKey?10:1;state.patchObjects(scene.objects.filter(o=>selected.includes(o.id)&&!o.locked).map(o=>o.id),o=>({x:o.x+direction[0]*step,y:o.y+direction[1]*step}),'Moved selection');return}
+  const f={v:()=>setTool('select'),m:()=>setTool('move'),r:()=>setTool('rotate'),s:()=>setTool('scale'),g:()=>prefs({grid:!layout.grid}),f:()=>view.current?.focus(),'0':()=>view.current?.reset(),delete:state.deleteObjects,backspace:state.deleteObjects,escape:()=>{state.select([]);setFocus(false);setMobilePanel('')},f2:()=>object&&rename(object),f5:()=>play()}[k];if(f){e.preventDefault();f()}
+ };
+ useEffect(()=>{const fn=e=>actions.current(e);window.addEventListener('keydown',fn);return()=>window.removeEventListener('keydown',fn)},[]);
+ function startResize(e,axis){e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);resize.current={axis,x:e.clientX,y:e.clientY,value:layout[axis]}}
+ function doResize(e){const r=resize.current;if(!r)return;const delta=r.axis==='bottom'?r.y-e.clientY:r.axis==='right'?r.x-e.clientX:e.clientX-r.x;const max=r.axis==='bottom'?Math.max(145,size.current.clientHeight*.57):Math.max(180,size.current.clientWidth*.35);prefs({[r.axis]:Math.round(Math.min(max,Math.max(r.axis==='bottom'?125:170,r.value+delta)))})}
+ function grip(axis){return <div role="separator" aria-label={'Resize '+axis+' panel'} aria-orientation={axis==='bottom'?'horizontal':'vertical'} className={'gf-grip gf-grip-'+axis} onPointerDown={e=>startResize(e,axis)} onPointerMove={doResize} onPointerUp={()=>{resize.current=null}} onPointerCancel={()=>{resize.current=null}}/>}
+ const shownLog=log.filter(e=>(logLevel==='all'||e.level===logLevel)&&(!logSearch||e.message.toLowerCase().includes(logSearch.toLowerCase())||(e.source||'').toLowerCase().includes(logSearch.toLowerCase())));
+ return <div className="gf-editor"><header className="gf-edhead"><button className="gf-edbrand" title="Leave editor" aria-label="Leave editor" onClick={()=>leave()}><img alt="" src="/favicon.svg"/>GameForge</button><i/><div className="gf-edproject"><FileBox size={14}/><span>{doc.name}</span></div><nav>{Object.entries(menus).map(([name,items])=><Menu key={name} label={name} items={items}/>)}</nav>{tourOffer&&<div className="gf-touroffer"><button onClick={()=>{dismissTour();setDialog('tour')}}>Take editor tour</button><Tool label="Dismiss tour invitation" icon={X} onClick={dismissTour}/></div>}<span className="gf-edmode"><span/>{projectId?'Workspace':'Demo workspace'}</span><Menu className="gf-mobilemenu" align="right" icon={MenuIcon} label="Editor menu" items={[...menus.File,...menus.Scene,...menus.Help]}><span/></Menu></header>
+ <input ref={importArchive} type="file" accept=".gameforge,.zip" hidden onChange={e=>{onArchivePicked(e.target.files[0]);e.target.value=''}}/>
+ <div className="gf-toolbar"><div className="gf-toolgroup"><Tool label="Save project" icon={Save} onClick={save}/><Tool label="Undo" icon={Undo2} disabled={!state.past.length} onClick={state.undo}/><Tool label="Redo" icon={Redo2} disabled={!state.future.length} onClick={state.redo}/></div><div className="gf-toolgroup gf-edittools">{tools.map(([id,name,Icon,key])=><Tool key={id} label={name+' ('+key+')'} active={tool===id} icon={Icon} onClick={()=>setTool(id)}/>)}</div><div className="gf-toolgroup gf-guidetools"><Tool icon={Grid2X2} label="Toggle grid (G)" active={layout.grid} onClick={()=>prefs({grid:!layout.grid})}/><Tool icon={Magnet} label="Toggle snapping" active={layout.snap} onClick={()=>prefs({snap:!layout.snap})}/><Tool icon={ScanLine} label="Toggle collision bounds" active={layout.colliders} onClick={()=>prefs({colliders:!layout.colliders})}/></div><button className="gf-toolbaradd" onClick={addObj}><Plus size={14}/> <span>Add object</span></button><div className="gf-spacer"/><button className="gf-play" onClick={()=>play()}><Play size={13} fill="currentColor"/>Play</button><Menu label="Export" icon={Download} className="gf-export" align="right" items={[menu('Export HTML5 game',()=>exportFile('game'),'',!!busy),menu('Export editable project',()=>exportFile('project'),'',!!busy)]}/></div>
+ <div ref={size} className={'gf-layout '+(focus?'gf-focus ':'')+(layout.showLeft?'show-left ':'')+(layout.showRight?'show-right ':'')+(layout.showBottom?'show-bottom ':'')+(mobilePanel?'mobile-'+mobilePanel:'')} style={{'--left':(layout.showLeft&&!focus?layout.left:0)+'px','--right':(layout.showRight&&!focus?layout.right:0)+'px','--bottom':(layout.showBottom&&!focus?layout.bottom:0)+'px'}}>
+ <aside className="gf-left"><Hierarchy doc={doc} scene={scene} store={store} selected={selected} onAdd={addObj} onSceneChange={state.setScene} onSceneMenu={()=>setDialog('scenes')} onRename={rename} onPrefab={()=>setDialog('prefabs')}/>{grip('left')}</aside>
+ <main className="gf-center"><div className="gf-scenetab"><span><Clapperboard size={13}/>{scene.name}</span><div className="gf-spacer"/><small>2D</small><Tool icon={PanelLeft} label="Toggle hierarchy panel" onClick={()=>window.innerWidth<=850?setMobilePanel(mobilePanel==='left'?'':'left'):prefs({showLeft:!layout.showLeft})}/><Tool icon={PanelRight} label="Toggle inspector panel" onClick={()=>window.innerWidth<=850?setMobilePanel(mobilePanel==='right'?'':'right'):prefs({showRight:!layout.showRight})}/></div>
+ <Viewport ref={view} doc={doc} scene={scene} selected={selected} store={store} tool={tool} grid={layout.grid} snap={layout.snap} gridSize={layout.gridSize} colliders={layout.colliders} assetUrls={urls} tileSession={tab==='tiles'?tileSession:null} onAssetDrop={addAt} onFiles={files} onPosition={p=>{if(coords.current)coords.current.textContent='X '+Math.round(p.x)+'  Y '+Math.round(p.y)}} onZoom={setZoom} onFocusMode={()=>setFocus(!focus)}/></main>
+ <aside className="gf-right"><Inspector doc={doc} scene={scene} selected={selected} store={store} art={art} assetUrls={urls} onSceneSettings={()=>setDialog('scenes')} onOpenPrefabs={()=>setDialog('prefabs')}/>{grip('right')}</aside>
+ <section className="gf-dock">{grip('bottom')}<div className="gf-docktabs" role="tablist">{tabs.map(([key,label,Icon])=><button role="tab" aria-selected={key===tab} key={key} className={key===tab?'active':''} onClick={()=>setTab(key)}><Icon size={13}/>{label}</button>)}<div className="gf-spacer"/><Tool label="Collapse bottom panel" icon={X} onClick={()=>prefs({showBottom:false})}/></div>
+ {tab==='assets'&&<Assets doc={doc} store={store} assetUrls={urls} onFiles={files} onUse={addAt} onDeleteAsset={removeAsset} busy={busy==='import'||busy==='delete'}/>}
+ {tab==='tiles'&&<Tiles doc={doc} scene={scene} store={store} assetUrls={urls} art={art} onSession={setTileSession}/>}
+ {tab==='events'&&<Events doc={doc} scene={scene} store={store} onVariables={()=>setDialog('variables')}/>}
+ {tab==='animations'&&<Animations doc={doc} scene={scene} store={store} art={art} selected={selected} assetUrls={urls}/>}
+ {tab==='scripts'&&<Suspense fallback={<div className="gf-empty">Loading code editor…</div>}><Scripts doc={doc} scene={scene} store={store} selected={selected}/></Suspense>}
+ {tab==='console'&&<div className="gf-log"><div className="gf-dockbar"><Terminal size={13}/>Editor log<select aria-label="Filter log level" value={logLevel} onChange={e=>setLogLevel(e.target.value)}><option value="all">All levels</option><option value="info">Info</option><option value="warn">Warnings</option><option value="error">Errors</option></select><span className="gf-filter"><Search size={12}/><input aria-label="Search logs" placeholder="Search logs…" value={logSearch} onChange={e=>setLogSearch(e.target.value)}/></span><button onClick={()=>navigator.clipboard?.writeText(shownLog.map(e=>`[${e.time}] [${e.level}] ${e.message}`).join('\n')).then(()=>notify('Copied log to clipboard')).catch(()=>{})}><Copy size={12}/>Copy</button><button onClick={()=>setLog([])}>Clear</button></div>{shownLog.map((entry,i)=><div className={'gf-logline gf-log-'+entry.level} key={i}><time>{entry.time}</time><em className="gf-loglevel">{entry.level}</em><span>{entry.message}</span>{entry.count>1&&<b className="gf-logcount">×{entry.count}</b>}</div>)}{!shownLog.length&&<div className="gf-empty">No console entries.</div>}</div>}</section>
+ {mobilePanel&&<button className="gf-mobileback" aria-label="Close panel" onClick={()=>setMobilePanel('')}/>}</div>
+ <footer className="gf-status"><span className={'gf-statusdot '+(!online?'offline':'')}/><span>{online?'Ready':'Offline'}</span><i/><span>{scene.name}</span><i/><span>{scene.objects.length} objects</span><span className="gf-statuscoords" ref={coords}>X 0  Y 0</span><div className="gf-spacer"/>{(!layout.showBottom||focus)&&<button onClick={()=>showTab('assets')}><Folder size={12}/>Assets</button>}<span>{zoom}%</span><i/>{status==='Save failed'?<button className="gf-danger" onClick={flush} title="Retry saving"><Save size={11}/> Retry save</button>:<span className={status.includes('fail')||status.includes('conflict')?'gf-danger':''}>{status==='Saved'?<CheckCheck size={12}/>:<Save size={11}/>} {status}</span>}</footer>
+ {toast&&<div className="gf-toast" role="status">{toast}<Tool label="Dismiss message" icon={X} onClick={()=>setToast('')}/></div>}
+ {dialog==='object'&&<AddObject onAdd={type=>state.addObject(type,type==='sprite'?{texture:'hero',width:42,height:58}:{})} onAddHud={()=>setDialog('hud')} onClose={()=>setDialog('')}/>}
+ {dialog==='hud'&&<AddHud doc={doc} store={store} onClose={()=>setDialog('')}/>}
+ {dialog==='scenes'&&<ManageScenes store={store} doc={doc} scene={scene} onClose={()=>setDialog('')} onCreate={newScene} onRename={renameScene} onDelete={deleteScene}/>}
+ {dialog==='project'&&<ProjectSettings store={store} doc={doc} onClose={()=>setDialog('')}/>}
+ {dialog==='prefs'&&<PreferencesDialog prefs={themePrefs} layout={layout} onPrefs={updateThemePrefs} onLayout={prefs} onResetLayout={()=>{prefs(defaults);setFocus(false);view.current?.reset()}} onClose={()=>setDialog('')}/>}
+ {dialog==='variables'&&<Variables store={store} doc={doc} scene={scene} onClose={()=>setDialog('')}/>}
+ {dialog==='prefabs'&&<Prefabs doc={doc} scene={scene} selected={selected} store={store} onClose={()=>setDialog('')}/>}
+ {dialog==='tour'&&<GuideTour onClose={()=>{dismissTour();setDialog('')}}/>}
+ {dialog==='versions'&&projectId&&<Versions projectId={projectId} api={api} flush={flush} revision={revision} adopt={restoreVersion} onClose={()=>setDialog('')}/>}
+ {dialog==='shortcuts'&&<Shortcuts onClose={()=>setDialog('')}/>}
+ {dialog==='viewport'&&<Dialog title="Viewport settings" onClose={()=>setDialog('')}><NumberField label="Grid size" value={layout.gridSize} min={2} max={256} onChange={v=>prefs({gridSize:v})}/>{[['grid','Show grid'],['snap','Snap transforms to grid'],['colliders','Show collision bounds']].map(([k,n])=><label key={k} className="gf-inlinecheck"><input type="checkbox" checked={layout[k]} onChange={e=>prefs({[k]:e.target.checked})}/>{n}</label>)}</Dialog>}
+ {prompt&&<Prompt {...prompt} onClose={()=>setPrompt(null)}/>}
+ {confirm&&<Dialog title={confirm.title} onClose={()=>setConfirm(null)}><p>{confirm.message}</p><footer><button onClick={()=>setConfirm(null)}>Cancel</button><button className="gf-primary" onClick={()=>{confirm.run();setConfirm(null)}}>{confirm.label}</button></footer></Dialog>}
+ {preview&&<Suspense fallback={<div className="gf-previewload"><LoaderCircle/>Starting preview…</div>}><Preview project={preview.doc} startSceneId={preview.startSceneId} assetUrls={urls} onClose={()=>{setPreview(null);logLine('Stopped preview')}} onLog={m=>logLine(m,'info','runtime')}/></Suspense>}
+ </div>
+}
+
+
+
+

@@ -1,0 +1,11 @@
+node_modules/
+.env
+.env.local
+.env.test
+dist/
+coverage/
+test-results/
+.local/
+*.log
+playwright-report/
+.neon

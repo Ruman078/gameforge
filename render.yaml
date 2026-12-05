@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: gameforge-api
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm run db:migrate && npm start --workspace @gameforge/server
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_SSL
+        value: "true"
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: MAX_ASSET_SIZE_MB
+        value: "10"
+      - key: GOOGLE_CLIENT_ID
+        sync: false

@@ -1,0 +1,89 @@
+const base = (import.meta.env.VITE_API_BASE || '/api').replace(/\/$/, '');
+let accessToken = '';
+let refreshTask;
+let sessionUser = null;
+const listeners = new Set();
+
+function session(data) {
+  accessToken = data?.accessToken || '';
+  sessionUser = data?.user || null;
+  listeners.forEach(fn => fn(sessionUser));
+  return sessionUser;
+}
+
+async function parse(response) {
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(data.error?.message || data.message || (typeof data.error === 'string' ? data.error : 'Request failed (' + response.status + ')'));
+    error.status = response.status;
+    error.code = data.error?.code || data.code;
+    throw error;
+  }
+  return data;
+}
+
+async function refresh() {
+  if (!refreshTask) refreshTask = (async () => {
+    const response = await fetch(base + '/auth/refresh', {method: 'POST', credentials: 'include', headers: {'X-GameForge-Request':'1'}});
+    if (response.status === 401 || response.status === 403) {session(null); return null;}
+    const data = await parse(response);
+    session(data);
+    return data;
+  })().finally(() => {refreshTask = null;});
+  return refreshTask;
+}
+async function request(path, method = 'GET', payload, options = {}) {
+  const headers = {'X-GameForge-Request': '1'};
+  if (accessToken) headers.Authorization = 'Bearer ' + accessToken;
+  let body = payload;
+  if (payload !== undefined && !(payload instanceof FormData)) {
+    headers['Content-Type'] = 'application/json';
+    body = JSON.stringify(payload);
+  }
+  const response = await fetch(base + path, {method, body, headers, credentials:'include'});
+  if (response.status === 401 && options.retry !== false && accessToken) {
+    if (await refresh()) return request(path,method,payload,{...options,retry:false});
+  }
+  if (options.blob && response.ok) return response.blob();
+  return parse(response);
+}
+export const api = {
+  get user() {return sessionUser;},
+  subscribe(fn) {listeners.add(fn);return () => listeners.delete(fn);},
+  async restore(){return (await refresh())?.user || null;},
+  async login(email,password){return session(await request('/auth/login','POST',{email,password},{retry:false}));},
+  async register(username,email,password){return session(await request('/auth/register','POST',{username,email,password},{retry:false}));},
+  async googleSignIn(credential){return session(await request('/auth/google','POST',{credential},{retry:false}));},
+  async logout(){await request('/auth/logout','POST',{});session(null);},
+  async listProjects(){return (await request('/projects?limit=100')).projects;},
+  getProject(id){return request('/projects/'+id);},
+  createProject(document){return request('/projects','POST',{document});},
+  saveProject(id,document,revision){return request('/projects/'+id,'PUT',{document,revision});},
+  duplicateProject(id){return request('/projects/'+id+'/duplicate','POST',{});},
+  deleteProject(id){return request('/projects/'+id,'DELETE');},
+  async uploadAsset(id,file){const data = new FormData();data.append('file',file);return request('/projects/'+id+'/assets','POST',data);},
+  async assetUrl(id,assetId){return URL.createObjectURL(await request('/projects/'+id+'/assets/'+assetId+'/file','GET',undefined,{blob:true}));},
+  deleteAsset(id,assetId){return request('/projects/'+id+'/assets/'+assetId,'DELETE');},
+  async importProject(document,files=[]){const data=new FormData();data.append('document',JSON.stringify(document));for(const {assetId,file} of files)data.append('files',file,assetId);return request('/projects/import','POST',data);},
+  async getPrefs(){return (await request('/auth/preferences')).preferences || {};},
+  async setPrefs(preferences){return (await request('/auth/preferences','PATCH',{preferences})).preferences;},
+  listVersions(id){return request('/projects/'+id+'/versions');},
+  createVersion(id,name){return request('/projects/'+id+'/versions','POST',{name});},
+  restoreVersion(id,versionId,revision){return request('/projects/'+id+'/versions/'+versionId+'/restore','POST',{revision});},
+  deleteVersion(id,versionId){return request('/projects/'+id+'/versions/'+versionId,'DELETE');},
+  async changePassword(currentPassword,newPassword){return session(await request('/auth/password','PATCH',{currentPassword,newPassword}));},
+  async deleteAccount(password){await request('/auth/account','DELETE',{password,confirm:'DELETE'});session(null);}
+};
+export async function resolveAssetUrls(id, doc) {
+  const urls = {};
+  try {
+    // Limit concurrent BYTEA downloads and share resolved object URLs across views.
+    const assets = [...(doc.assets || [])];
+    await Promise.all(Array.from({length: Math.min(4,assets.length)},async () => {
+      while(assets.length) {const asset=assets.pop();urls[asset.id]=await api.assetUrl(id,asset.id);}
+    }));
+    return urls;
+  } catch (error) {Object.values(urls).forEach(URL.revokeObjectURL);throw error;}
+}
+
+
