@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { createProject } from '../../../shared/game.js';
 
 function driveDemo(runtime, template, state, dt) {
   const snap = runtime.inspect();
@@ -104,6 +103,8 @@ export default function HeroLiveCanvas({ item, reducedMotion }) {
 
     let cancelled = false;
     let rafId = 0;
+    let timerId = 0;
+    let idleId = 0;
     let inView = true;
     let started = false;
     const aiState = { timer: 0, jumpAt: -1, fireAt: -1, endWait: 0, lastTs: 0 };
@@ -119,7 +120,8 @@ export default function HeroLiveCanvas({ item, reducedMotion }) {
       if (started || cancelled || !hostRef.current) return;
       started = true;
       try {
-        const [{ loadPhaser, mediaMap }, { createRuntime }] = await Promise.all([
+        const [{ createProject }, { loadPhaser, mediaMap }, { createRuntime }] = await Promise.all([
+          import('../../../shared/game.js'),
           import('../engine/media.js'),
           import('../engine/runtime.js')
         ]);
@@ -128,6 +130,10 @@ export default function HeroLiveCanvas({ item, reducedMotion }) {
         if (cancelled || !hostRef.current) return;
         const project = createProject({ template: item.key });
         const urls = mediaMap(project, {});
+        if (urls['texture:hollow']) urls['texture:hollow'] = '/art/hollow.webp';
+        if (urls['texture:orbit']) urls['texture:orbit'] = '/art/orbit-sky.webp';
+        if (urls['texture:ember']) urls['texture:ember'] = '/art/ember-sky.webp';
+        if (urls['texture:vale']) urls['texture:vale'] = '/art/vale.webp';
         const rt = createRuntime(Phaser, hostRef.current, project, urls, {
           embed: true,
           muted: true,
@@ -154,29 +160,55 @@ export default function HeroLiveCanvas({ item, reducedMotion }) {
       }
     };
 
+    const isDesktopFine = window.matchMedia('(pointer: fine) and (min-width: 768px)').matches;
+    const scheduleBoot = immediate => {
+      if (started || cancelled) return;
+      if (immediate) {
+        startEngine();
+        return;
+      }
+      if (!isDesktopFine) return;
+      if ('requestIdleCallback' in window) {
+        idleId = window.requestIdleCallback(() => startEngine(), { timeout: 1200 });
+      } else {
+        timerId = window.setTimeout(startEngine, 750);
+      }
+    };
+
+    const onInteract = () => scheduleBoot(true);
+    const wrapEl = wrapRef.current;
+    wrapEl?.addEventListener('pointerenter', onInteract, { once: true, passive: true });
+    wrapEl?.addEventListener('pointerdown', onInteract, { once: true, passive: true });
+    window.addEventListener('pointerdown', onInteract, { once: true, passive: true });
+    window.addEventListener('scroll', onInteract, { once: true, passive: true });
+    window.addEventListener('keydown', onInteract, { once: true, passive: true });
+
     const observer = typeof IntersectionObserver !== 'undefined'
       ? new IntersectionObserver(entries => {
           const entry = entries[0];
           inView = !!entry?.isIntersecting;
-          if (inView && !started) {
-            if ('requestIdleCallback' in window) {
-              window.requestIdleCallback(() => startEngine(), { timeout: 350 });
-            } else {
-              window.setTimeout(startEngine, 120);
-            }
+          if (inView && !started && !navigator.connection?.saveData) {
+            scheduleBoot(false);
           }
           syncPlayback();
         }, { threshold: 0.1 })
       : null;
 
-    if (wrapRef.current && observer) observer.observe(wrapRef.current);
-    else startEngine();
+    if (wrapEl && observer) observer.observe(wrapEl);
+    else if (!navigator.connection?.saveData) scheduleBoot(false);
 
     document.addEventListener('visibilitychange', syncPlayback);
 
     return () => {
       cancelled = true;
       window.cancelAnimationFrame(rafId);
+      window.clearTimeout(timerId);
+      if (idleId && 'cancelIdleCallback' in window) window.cancelIdleCallback(idleId);
+      wrapEl?.removeEventListener('pointerenter', onInteract);
+      wrapEl?.removeEventListener('pointerdown', onInteract);
+      window.removeEventListener('pointerdown', onInteract);
+      window.removeEventListener('scroll', onInteract);
+      window.removeEventListener('keydown', onInteract);
       document.removeEventListener('visibilitychange', syncPlayback);
       observer?.disconnect();
       runtimeRef.current?.destroy();
@@ -186,14 +218,18 @@ export default function HeroLiveCanvas({ item, reducedMotion }) {
 
   return (
     <div ref={wrapRef} className="showcase-art" style={{ '--showcase-accent': item.color }}>
-      <img
-        src={item.image}
-        alt={`${item.title} live gameplay scene`}
-        width={1280}
-        height={720}
-        fetchpriority="high"
-        loading="eager"
-      />
+      <picture>
+        {item.webp && <source srcSet={item.webp} type="image/webp" />}
+        <img
+          src={item.image}
+          alt={`${item.title} live gameplay scene`}
+          width={960}
+          height={600}
+          fetchpriority="high"
+          loading="eager"
+          decoding="async"
+        />
+      </picture>
       {!reducedMotion && (
         <div
           ref={hostRef}

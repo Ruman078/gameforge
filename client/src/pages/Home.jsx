@@ -1,7 +1,6 @@
 import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Boxes, ChevronRight, Play } from 'lucide-react';
-import { createProject } from '../../../shared/game.js';
 import { templates } from '../lib/catalog.js';
 import { useReducedMotion, useReveal } from '../lib/motion.js';
 import { LinkButton, Logo, Loading } from '../ui/Common.jsx';
@@ -102,7 +101,8 @@ export default function Home({ user }) {
   const reduce = useReducedMotion();
   const tabRefs = useRef([]);
 
-  const launchTemplate = (item = active, fullscreen = true) => {
+  const launchTemplate = async (item = active, fullscreen = true) => {
+    const { createProject } = await import('../../../shared/game.js');
     setPreview({ project: createProject({ template: item.key }), fullscreen });
   };
 

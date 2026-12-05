@@ -1,5 +1,14 @@
 import React from 'react';
-import {createRoot} from 'react-dom/client';
+import { createRoot, hydrateRoot } from 'react-dom/client';
 import App from './app/App.jsx';
 import './styles/site.css';
-createRoot(document.getElementById('root')).render(<App/>);
+
+const rootEl = document.getElementById('root');
+const path = window.location.pathname;
+const shouldHydrate = rootEl?.dataset.prerendered === 'home' && (path === '/' || path === '/welcome');
+
+if (shouldHydrate) {
+  hydrateRoot(rootEl, <App />);
+} else {
+  createRoot(rootEl).render(<App />);
+}

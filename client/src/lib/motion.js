@@ -6,7 +6,7 @@ export function prefersReducedMotion() {
 }
 
 export function useReducedMotion() {
-  const [reduced, setReduced] = useState(prefersReducedMotion);
+  const [reduced, setReduced] = useState(false);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;

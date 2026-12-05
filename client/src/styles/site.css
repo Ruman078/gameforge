@@ -525,13 +525,22 @@ a {
   background: var(--gf-surface-sunken);
 }
 
-.showcase-art > img,
+.showcase-art > picture,
+.showcase-art img,
 .showcase-art > canvas {
   width: 100%;
   height: 100%;
   display: block;
   object-fit: cover;
   image-rendering: pixelated;
+}
+
+.template-art picture,
+.gallery-art picture,
+.ed-pane-canvas picture {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .hero-canvas-host {
@@ -2200,6 +2209,58 @@ a {
 }
 
 .footer-cols a:hover {
+  color: var(--gf-accent-text);
+}
+
+.gf-notfound {
+  display: grid;
+  place-items: center;
+  padding-block: var(--gf-space-9);
+}
+
+.notfound-card {
+  width: min(640px, 100%);
+  padding: var(--gf-space-7) var(--gf-space-6);
+  border-radius: var(--gf-radius-xl);
+  border: 1px solid var(--gf-border);
+  background: var(--gf-surface);
+  box-shadow: var(--gf-shadow-md);
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: var(--gf-space-4);
+}
+
+.notfound-card h1 {
+  font-size: var(--gf-text-h2);
+  line-height: var(--gf-leading-display);
+  letter-spacing: var(--gf-tracking-display);
+}
+
+.notfound-card p {
+  max-width: 480px;
+  color: var(--gf-text-muted);
+}
+
+.notfound-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--gf-space-3);
+  margin-top: var(--gf-space-2);
+}
+
+.notfound-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--gf-space-5);
+  margin-top: var(--gf-space-3);
+  font-size: var(--gf-text-ui);
+  color: var(--gf-text-muted);
+}
+
+.notfound-links a:hover {
   color: var(--gf-accent-text);
 }
 

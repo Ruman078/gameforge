@@ -1,7 +1,6 @@
 import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, Pencil, Play } from 'lucide-react';
-import { createProject } from '../../../shared/game.js';
 import { Loading } from './Common.jsx';
 
 const Preview = lazy(() => import('../engine/Preview.jsx'));
@@ -18,11 +17,14 @@ export default function TemplateCard({ item, onPlay }) {
     }
   }, [item.image]);
 
-  const handlePlay = event => {
+  const handlePlay = async event => {
     event.preventDefault();
     event.stopPropagation();
     if (onPlay) onPlay(item);
-    else setLocalPreview(createProject({ template: item.key }));
+    else {
+      const { createProject } = await import('../../../shared/game.js');
+      setLocalPreview(createProject({ template: item.key }));
+    }
   };
 
   const editorPath = '/editor/demo/' + item.key;
@@ -32,17 +34,21 @@ export default function TemplateCard({ item, onPlay }) {
       <article className="template-card" style={{ '--card-accent': item.color }}>
         <div className="template-art">
           {!loaded && <span className="template-skeleton" aria-hidden="true" />}
-          <img
-            ref={imgRef}
-            src={item.image}
-            alt={`${item.title} game scene`}
-            width={960}
-            height={600}
-            loading="lazy"
-            className={loaded ? 'is-loaded' : ''}
-            onLoad={() => setLoaded(true)}
-            onError={() => setLoaded(true)}
-          />
+          <picture>
+            {item.webp && <source srcSet={item.webp} type="image/webp" />}
+            <img
+              ref={imgRef}
+              src={item.image}
+              alt={`${item.title} game scene`}
+              width={960}
+              height={600}
+              loading="lazy"
+              decoding="async"
+              className={loaded ? 'is-loaded' : ''}
+              onLoad={() => setLoaded(true)}
+              onError={() => setLoaded(true)}
+            />
+          </picture>
           <span className="genre-tag"><span aria-hidden="true" />{item.genre}</span>
           <div className="template-hover-actions">
             <button type="button" className="gf-button primary template-action-btn" onClick={handlePlay} aria-label={`Play ${item.title}`}>

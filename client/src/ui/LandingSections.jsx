@@ -110,7 +110,10 @@ export function EditorShowcaseSection({ activeTemplate }) {
           </aside>
 
           <div className={'ed-pane ed-pane-canvas' + (focusArea === 'viewport' ? ' is-focused' : '')} onClick={() => setFocusArea('viewport')}>
-            <img src={activeTemplate?.image || '/art/hollow.png'} alt="GameForge editor scene canvas showing sprites and bounds" width={960} height={540} loading="lazy" />
+            <picture>
+              <source srcSet={activeTemplate?.webp || '/art/cover-platformer.webp'} type="image/webp" />
+              <img src={activeTemplate?.image || '/art/cover-platformer.png'} alt="GameForge editor scene canvas showing sprites and bounds" width={960} height={600} loading="lazy" decoding="async" />
+            </picture>
             <div className="ed-selection-box">
               <span>Wayfarer (112, 479)</span>
             </div>
@@ -440,7 +443,10 @@ export function FeaturesBentoSection() {
         <RevealItem index={7} className="bento-card">
           <div className="bento-visual bento-templates">
             {templates.map(t => (
-              <img key={t.key} src={t.image} alt="" width={72} height={45} loading="lazy" />
+              <picture key={t.key}>
+                {t.webp && <source srcSet={t.webp} type="image/webp" />}
+                <img src={t.image} alt="" width={72} height={45} loading="lazy" decoding="async" />
+              </picture>
             ))}
           </div>
           <div className="bento-copy">
@@ -526,7 +532,10 @@ export function MadeWithGallerySection({ onPlay }) {
           <RevealItem key={item.key} index={index} className="gallery-card" style={{ '--card-accent': item.color }}>
             <button type="button" className="gallery-play-trigger" onClick={() => onPlay(item)}>
               <div className="gallery-art">
-                <img src={item.image} alt={`${item.title} playable world`} width={640} height={400} loading="lazy" />
+                <picture>
+                  {item.webp && <source srcSet={item.webp} type="image/webp" />}
+                  <img src={item.image} alt={`${item.title} playable world`} width={960} height={600} loading="lazy" decoding="async" />
+                </picture>
                 <span className="gallery-play-badge"><Play size={14} fill="currentColor" /> Play</span>
               </div>
               <div className="gallery-meta">
