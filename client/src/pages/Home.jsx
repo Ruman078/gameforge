@@ -208,7 +208,7 @@ export default function Home({ user }) {
           <div className="template-grid">
             {templates.map((item, index) => (
               <Reveal key={item.key} className="template-reveal" reduce={reduce} delay={index * 0.06} amount={0.15}>
-                <TemplateCard item={item} />
+                <TemplateCard item={item} onPlay={t => launchTemplate(t, true)} />
               </Reveal>
             ))}
           </div>
