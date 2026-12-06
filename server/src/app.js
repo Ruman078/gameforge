@@ -31,6 +31,9 @@ export function createApp(pool,config,dependencies={}) {
     if(!['GET','HEAD','OPTIONS'].includes(req.method) && req.get('origin') && !allowed.has(req.get('origin'))) throw new ApiError(403,'ORIGIN_DENIED','Request origin is not allowed.');
     next();
   });
+  // express-rate-limit's default MemoryStore is per process. On Vercel it is
+  // per warm function instance, so this is a best-effort burst guard rather
+  // than an account-wide/global quota; use a shared store for strict limits.
   app.use(rateLimit({windowMs:60000,limit:1200,standardHeaders:'draft-7',legacyHeaders:false,message:{error:{code:'RATE_LIMITED',message:'Too many requests. Please retry shortly.'}}}));
   app.use(express.json({limit:'6mb'}));
   const auth=new Authentication(pool,config,dependencies.googleClient,dependencies.sendPasswordResetEmail), published=new PublishedGames(pool), api=Router();

@@ -39,3 +39,14 @@ Changed files:
 Moved files: none.
 
 Verification: Vercel config assertions, `npm run build`, and `npm test` passed (24 tests). Header delivery on the live Vercel deployment is not verified until this branch is deployed.
+
+## Item 4 — Refresh races and rate limits
+
+Changed files:
+
+- `client/src/lib/api.js` — retries an authenticated request once, reuses an in-flight refresh per tab, serializes refreshes across tabs with Web Locks or a local-storage lease, and shares refreshed in-memory session state over BroadcastChannel. Access tokens are not stored in local storage.
+- `server/src/app.js`, `README.md` — document that the default express-rate-limit MemoryStore is per serverless function instance and therefore only provides best-effort burst protection.
+
+Moved files: none.
+
+Verification: `npm run build` and `npm test` passed (24 tests).

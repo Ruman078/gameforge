@@ -67,6 +67,8 @@ The production client is written to `client/dist`. The browser checks require th
 
 Serve `client/dist` with an HTTPS static server, return `404.html` for unknown frontend paths, and reverse-proxy `/api` to the Node application. Set `NODE_ENV=production`, the exact HTTPS `CLIENT_ORIGIN` and `SITE_URL`, database connection, and distinct random signing secrets on the server and Vercel. `SITE_URL` is read during the Vite build and prerender step for canonical and social metadata. Run migrations before starting `npm start --workspace @gameforge/server`. Prefer serving the frontend and API under the same site for the refresh cookie. Configure verified TLS for managed PostgreSQL using `DATABASE_SSL=true` and the provider’s trusted CA chain. Uploaded projects and binaries require database backups.
 
+The authentication client retries a failed authenticated request once after refresh. Refresh attempts are serialized across same-origin tabs with the Web Locks API, with a local-storage lease and BroadcastChannel fallback; access tokens are not persisted to storage. API rate limits currently use `express-rate-limit`'s in-memory store. On serverless deployments, each warm function instance has its own counters, so these are best-effort burst guards rather than global quotas; use a shared store if strict cross-instance limits are required.
+
 An exported **HTML5 game** needs only a static HTTP(S) server. Extract its ZIP and serve the directory containing `index.html`. An **editable project** uses a separate `.gameforge` archive format and can be imported from the project library.
 
 ## Project guides

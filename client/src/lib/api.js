@@ -3,12 +3,84 @@ let accessToken = '';
 let refreshTask;
 let sessionUser = null;
 const listeners = new Set();
+const refreshLeaseKey = 'gameforge:auth-refresh-lease';
+const refreshLockName = 'gameforge:auth-refresh';
+const refreshChannel = typeof window !== 'undefined' && typeof BroadcastChannel === 'function' ? new BroadcastChannel('gameforge:auth-refresh') : null;
+const refreshWaiters = new Set();
+const tabId = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`;
 
 function session(data) {
   accessToken = data?.accessToken || '';
   sessionUser = data?.user || null;
   listeners.forEach(fn => fn(sessionUser));
   return sessionUser;
+}
+
+function receiveRefresh(data) {
+  if (data?.type !== 'complete') return;
+  const value = data.session || null;
+  session(value);
+  for (const resolve of refreshWaiters) resolve({ received: true, data: value });
+  refreshWaiters.clear();
+}
+
+refreshChannel?.addEventListener('message', event => receiveRefresh(event.data));
+
+function waitForRefresh(timeoutMs) {
+  return new Promise(resolve => {
+    let done = false;
+    const finish = result => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      refreshWaiters.delete(finish);
+      resolve(result);
+    };
+    const timer = setTimeout(() => finish({ received: false }), timeoutMs);
+    refreshWaiters.add(finish);
+  });
+}
+
+async function requestRefresh() {
+  const response = await fetch(base + '/auth/refresh', {method: 'POST', credentials: 'include', headers: {'X-GameForge-Request':'1'}});
+  if (response.status === 204) return null;
+  if (response.status === 401 || response.status === 403) return null;
+  return parse(response);
+}
+
+async function publishRefreshResult(data) {
+  session(data);
+  refreshChannel?.postMessage({ type: 'complete', session: data || null });
+  return data;
+}
+
+async function refreshWithLocalLease() {
+  if (typeof localStorage === 'undefined') return publishRefreshResult(await requestRefresh());
+  for (let attempt = 0; attempt < 50; attempt += 1) {
+    let current;
+    try { current = JSON.parse(localStorage.getItem(refreshLeaseKey) || 'null'); } catch { current = null; }
+    if (current?.expiresAt > Date.now() && current.id !== tabId) {
+      const result = await waitForRefresh(Math.min(current.expiresAt - Date.now() + 40, 1500));
+      if (result.received) return result.data;
+      continue;
+    }
+    const lease = { id: tabId, expiresAt: Date.now() + 15000 };
+    try { localStorage.setItem(refreshLeaseKey, JSON.stringify(lease)); } catch { return publishRefreshResult(await requestRefresh()); }
+    await new Promise(resolve => setTimeout(resolve, 30));
+    try { current = JSON.parse(localStorage.getItem(refreshLeaseKey) || 'null'); } catch { current = null; }
+    if (current?.id !== tabId) continue;
+    try {
+      return await publishRefreshResult(await requestRefresh());
+    } finally {
+      try {
+        const latest = JSON.parse(localStorage.getItem(refreshLeaseKey) || 'null');
+        if (latest?.id === tabId) localStorage.removeItem(refreshLeaseKey);
+      } catch {}
+    }
+  }
+  // A browser with neither a usable local storage lease nor a successful peer
+  // completion still gets one normal refresh attempt.
+  return publishRefreshResult(await requestRefresh());
 }
 
 async function parse(response) {
@@ -22,19 +94,30 @@ async function parse(response) {
   return data;
 }
 
-async function refresh() {
+async function refresh(failedAccessToken) {
+  if (failedAccessToken && accessToken && accessToken !== failedAccessToken) {
+    return { user: sessionUser, accessToken };
+  }
   if (!refreshTask) refreshTask = (async () => {
-    const response = await fetch(base + '/auth/refresh', {method: 'POST', credentials: 'include', headers: {'X-GameForge-Request':'1'}});
-    if (response.status === 401 || response.status === 403) {session(null); return null;}
-    const data = await parse(response);
-    session(data);
-    return data;
+    const run = async () => {
+      if (failedAccessToken && accessToken && accessToken !== failedAccessToken) {
+        return { user: sessionUser, accessToken };
+      }
+      const data = await requestRefresh();
+      if (!data) session(null);
+      return publishRefreshResult(data);
+    };
+    if (globalThis.navigator?.locks?.request) {
+      return navigator.locks.request(refreshLockName, { mode: 'exclusive' }, run);
+    }
+    return refreshWithLocalLease();
   })().finally(() => {refreshTask = null;});
   return refreshTask;
 }
 async function request(path, method = 'GET', payload, options = {}) {
   const headers = {'X-GameForge-Request': '1'};
-  if (accessToken) headers.Authorization = 'Bearer ' + accessToken;
+  const requestAccessToken = accessToken;
+  if (requestAccessToken) headers.Authorization = 'Bearer ' + requestAccessToken;
   let body = payload;
   if (options.raw && payload !== undefined) {
     headers['Content-Type'] = payload.type || options.contentType || 'application/octet-stream';
@@ -43,8 +126,8 @@ async function request(path, method = 'GET', payload, options = {}) {
     body = JSON.stringify(payload);
   }
   const response = await fetch(base + path, {method, body, headers, credentials:'include'});
-  if (response.status === 401 && options.retry !== false && accessToken) {
-    if (await refresh()) return request(path,method,payload,{...options,retry:false});
+  if (response.status === 401 && options.retry !== false && requestAccessToken) {
+    if (await refresh(requestAccessToken)) return request(path,method,payload,{...options,retry:false});
   }
   if (options.blob && response.ok) return response.blob();
   return parse(response);
