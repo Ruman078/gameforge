@@ -8,7 +8,7 @@
     "server"
   ],
   "engines": {
-    "node": ">=22.12"
+    "node": ">=22.13"
   },
   "scripts": {
     "setup": "node scripts/setup.js",
@@ -16,6 +16,9 @@
     "dev:client": "npm run dev --workspace @gameforge/client",
     "dev:server": "npm run dev --workspace @gameforge/server",
     "build": "npm run build --workspace @gameforge/client",
+    "lint": "eslint \"client/src/**/*.{js,jsx}\" \"server/src/**/*.js\" \"shared/**/*.js\" \"scripts/**/*.js\" \"api/**/*.js\" \"tests/**/*.js\" \"server/tests/**/*.js\"",
+    "format": "prettier --write .prettierrc.json eslint.config.js .github/workflows/ci.yml package.json vercel.json",
+    "format:check": "prettier --check .prettierrc.json eslint.config.js .github/workflows/ci.yml package.json vercel.json",
     "test": "node scripts/test.js",
     "test:e2e": "node tests/acceptance.js",
     "test:keyboard": "node tests/accessibility-keyboard.js",
@@ -23,6 +26,10 @@
     "db:seed": "npm run db:seed --workspace @gameforge/server"
   },
   "devDependencies": {
-    "playwright": "1.58.1"
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "playwright": "1.58.1",
+    "prettier": "^3.10.2"
   }
 }

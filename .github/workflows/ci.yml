@@ -1,0 +1,46 @@
+name: GameForge CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: gameforge
+          POSTGRES_PASSWORD: gameforge
+          POSTGRES_DB: gameforge_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U gameforge -d gameforge_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://gameforge:gameforge@localhost:5432/gameforge_test
+      TEST_DATABASE_URL: postgresql://gameforge:gameforge@localhost:5432/gameforge_test
+      JWT_ACCESS_SECRET: ci-only-access-signing-secret-000000000000000000000000000000
+      JWT_REFRESH_SECRET: ci-only-refresh-signing-secret-111111111111111111111111111111
+      CLIENT_ORIGIN: http://localhost:5173
+      SITE_URL: http://localhost:5173
+      NODE_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test
+      - name: Vite build and prerender
+        run: npm run build

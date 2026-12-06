@@ -45,7 +45,7 @@ async function actualGameTest(target){
   try { await target.waitForFunction(predicate,arg); }
   catch(error) {
    const state=await target.evaluate(()=>{const s=window.acceptanceGame.scene.getScenes(true)[0];return {variables:{...s.worldVariables},entities:[...s.records.values()].map(e=>({tag:e.def.tag,x:e.view.x,y:e.view.y,blocked:e.view.body?.blocked,alive:e.alive}))};});
-   throw new Error(label+' failed: '+error.message+' Runtime state: '+JSON.stringify(state));
+    throw new Error(label+' failed: '+error.message+' Runtime state: '+JSON.stringify(state),{cause:error});
   }
  }
  await waitStep('create entities',()=>window.acceptanceGame?.scene.getScenes(true)[0]?.records?.size>=7);

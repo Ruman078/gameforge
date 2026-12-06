@@ -57,7 +57,7 @@ export function attachScripts({scripts,scene,host,variables,keys,log}) {
   const allowed=new Set(source.map(s=>s.id));
   const frame=document.createElement('iframe');frame.hidden=true;frame.setAttribute('sandbox','allow-scripts');frame.title='Isolated game script host';
   frame.setAttribute('referrerpolicy','no-referrer');
-  frame.srcdoc='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\' blob:; worker-src blob:; connect-src \'none\'; child-src \'none\'; form-action \'none\'; base-uri \'none\'"><script>('+frameBootstrap.toString()+')()<\/script>';
+  frame.srcdoc='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\' blob:; worker-src blob:; connect-src \'none\'; child-src \'none\'; form-action \'none\'; base-uri \'none\'"><script>('+frameBootstrap.toString()+')()</script>';
   const {port1,port2}=new MessageChannel();
   let stopped=false,ready=false,started=false,waiting=false,timer,last=0,total=0;
   const pending=[];

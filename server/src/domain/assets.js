@@ -49,6 +49,7 @@ export function inspectAsset(file) {
   if(mime.startsWith('image/') && (!width || !height || width>16384 || height>16384 || width*height>32000000)) {
     throw new ApiError(413,'IMAGE_TOO_LARGE','Image dimensions exceed the 32 megapixel or 16384 pixel edge limit.');
   }
+  // eslint-disable-next-line no-control-regex -- Strip control bytes from user-supplied filenames.
   const name=basename(file.originalname.replaceAll('\\','/')).replace(/[\x00-\x1F\x7F]/g,'').trim().slice(0,180);
   if(!name) throw unsupported();
   return {name,mime,width:width ?? null,height:height ?? null,size:file.size ?? file.buffer.length,

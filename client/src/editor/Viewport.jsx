@@ -203,7 +203,7 @@ export const Viewport = forwardRef(function Viewport(
 
     const id = e.target.closest('[data-entity]')?.dataset.entity;
     const source = scene.objects.find(o => o.id === id);
-    let mode = tool;
+    let mode;
     const additive = e.shiftKey || e.ctrlKey || e.metaKey;
     let ids = selected;
 
@@ -327,7 +327,7 @@ export const Viewport = forwardRef(function Viewport(
       if (parsed.width) meta.w = parsed.width;
       if (parsed.height) meta.h = parsed.height;
       if (parsed.name) meta.name = parsed.name;
-    } catch {}
+    } catch {/* Ignore malformed drag metadata and use the default sprite size. */}
     setDropPreview({ x: sx, y: sy, w: meta.w, h: meta.h, name: meta.name });
   }
 
@@ -343,7 +343,7 @@ export const Viewport = forwardRef(function Viewport(
     if (asset) {
       try {
         onAssetDrop(JSON.parse(asset), dropPoint);
-      } catch {}
+      } catch {/* Invalid asset payloads cannot be added to the scene. */}
     } else if (e.dataTransfer.files.length) {
       onFiles(e.dataTransfer.files, dropPoint);
     }

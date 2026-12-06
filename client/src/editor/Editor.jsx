@@ -39,7 +39,7 @@ const LAYOUT_STORAGE_KEY='gf_editor_layout_v1';
 const CHECKLIST_STORAGE_KEY='gf_first_run_checklist_v1';
 const defaultChecklist={addedObject:false,addedEvent:false,played:false,dismissed:false};
 function readStorage(key,fallback){try{const raw=localStorage.getItem(key);return raw?JSON.parse(raw):fallback}catch{return fallback}}
-function writeStorage(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch{}}
+function writeStorage(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch{/* The editor still works when browser storage is unavailable. */}}
 function fileMime(file){const m=mimeAliases[file.type]||file.type;if(m)return m;const ext=file.name.split('.').pop()?.toLowerCase();return extToMime[ext]||'';}
 function usableLayout(raw={}){const v={...defaults};for(const [k,base] of Object.entries(defaults)){if(typeof raw?.[k]!==typeof base)continue;v[k]=typeof base==='boolean'?raw[k]:Math.max(k==='gridSize'?2:125,Math.min(k==='gridSize'?256:520,Number(raw[k])||base));}return v}
 export default function Editor({initialProject,projectId,initialRevision=1,assetUrls:initialUrls={},api,user,onExit,onAuthRequired,onSaved}){

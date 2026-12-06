@@ -122,3 +122,20 @@ Changed files:
 Moved files: none.
 
 Verification: `npm run build` emitted separate `terms.html` and `privacy.html`; `npm test` passed (28 tests). An initial test run caught that the dialog edit had omitted the existing shared-Phaser bootstrap from the play page. That bootstrap was restored, and the full suite passed on rerun. The policy pages accurately describe the current implementation, but a dedicated privacy contact address, responsible legal entity, and governing jurisdiction were not supplied; the Privacy Notice says the contact is not configured instead of inventing one. Those details are still needed before treating these pages as jurisdiction-specific final legal terms.
+
+## Item 10 — Lint, formatting, CI, and deployment-file archive
+
+Changed files:
+
+- `package.json`, `package-lock.json` — added ESLint, Prettier, config globals and lint/format commands; set the supported Node floor to 22.13 for ESLint 10.
+- `eslint.config.js`, `.prettierrc.json` — added repository lint and formatting configuration.
+- `.github/workflows/ci.yml` — added CI with a PostgreSQL service, clean npm install, lint, format check, test suite, and Vite build plus prerender.
+- `client/src/app/App.jsx`, `client/src/editor/Editor.jsx`, `client/src/editor/Viewport.jsx`, `client/src/engine/script-host.js`, `client/src/lib/api.js`, `client/src/pages/Home.jsx`, `server/src/domain/assets.js`, `tests/acceptance.js` — resolved the lint findings: documented intentional optional failures, removed redundant state assignments, retained filename control-byte filtering, and preserved caught error causes.
+- `vercel.json` — Prettier formatting only.
+- `CLEANUP_LOG.md` — recorded this item.
+
+Moved files:
+
+- `render.yaml` → `archive/render.yaml`; retained the deployment configuration in the archive and left the Render deployment flow unchanged.
+
+Verification: `npm ci`, `npm run lint`, `npm run format:check`, `npm test` (28/28), and `npm run build` including prerender all passed. The first local `npm ci` attempt hit an esbuild file lock from the prior generated audit preview; after stopping that preview, the clean install succeeded. npm reported four dependency advisories (two moderate, two high); the audit workflow does not automatically apply potentially breaking dependency upgrades. The build still warns that `Scripts` is a 2.29 MB minified chunk; it is a separate lazy editor chunk, and optimizing it is outside this tooling item.

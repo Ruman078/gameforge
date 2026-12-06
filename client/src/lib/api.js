@@ -77,7 +77,7 @@ async function refreshWithLocalLease() {
       try {
         const latest = JSON.parse(localStorage.getItem(refreshLeaseKey) || 'null');
         if (latest?.id === tabId) localStorage.removeItem(refreshLeaseKey);
-      } catch {}
+      } catch {/* Another tab may have cleared or replaced the lease already. */}
     }
   }
   // A browser with neither a usable local storage lease nor a successful peer

@@ -76,7 +76,7 @@ export default function Home({ user }) {
 
   const onTabKeyDown = (index, event) => {
     const last = templates.length - 1;
-    let nextIndex = index;
+    let nextIndex;
     if (event.key === 'ArrowRight' || event.key === 'ArrowDown') nextIndex = index === last ? 0 : index + 1;
     else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') nextIndex = index === 0 ? last : index - 1;
     else if (event.key === 'Home') nextIndex = 0;
