@@ -1,4 +1,5 @@
 import React,{useEffect,useRef,useState,lazy,Suspense} from 'react';
+import {SpeedInsights} from '@vercel/speed-insights/react';
 import {BrowserRouter,Routes,Route,Navigate,useLocation,useNavigate} from 'react-router-dom';
 import NotFound from '../pages/NotFound.jsx';
 import {api} from '../lib/api.js';
@@ -71,4 +72,4 @@ export function AppShell({prerendered={}}){
  const noGlowPath=editorPath||location.pathname.startsWith('/projects')||location.pathname.startsWith('/settings');
  return <><Scroll/><Suspense fallback={editorPath?<EditorLoading/>:<Loading/>}>{editorPath||reduce||!navigated?routeTree:<div key={location.pathname} className="gf-route-transition gf-route-enter">{routeTree}</div>}</Suspense><MouseGlow enabled={!noGlowPath}/></>;
 }
-export default function App({prerendered}){return <BrowserRouter future={{v7_startTransition:true,v7_relativeSplatPath:true}}><AppShell prerendered={prerendered}/></BrowserRouter>;}
+export default function App({prerendered}){return <BrowserRouter future={{v7_startTransition:true,v7_relativeSplatPath:true}}><AppShell prerendered={prerendered}/><SpeedInsights/></BrowserRouter>;}

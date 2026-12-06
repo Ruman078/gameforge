@@ -45,7 +45,7 @@ function PrivacyContent() {
       </article>
       <article>
         <h2>Sign-in, cookies, and providers</h2>
-        <p>Email/password sign-in and optional Google sign-in are supported. A secure, HTTP-only cookie keeps a signed-in session active; short-lived access tokens stay in browser memory. Password recovery emails are sent through the configured transactional email provider. The application is hosted by its configured hosting and database providers, which process requests and stored data to operate the service.</p>
+        <p>Email/password sign-in and optional Google sign-in are supported. A secure, HTTP-only cookie keeps a signed-in session active; short-lived access tokens stay in browser memory. Password recovery emails are sent through the configured transactional email provider. The application is hosted by its configured hosting and database providers, which process requests and stored data to operate the service. When Vercel Speed Insights is enabled for the deployment, GameForge sends page-performance measurements to Vercel so site speed and Core Web Vitals can be monitored.</p>
       </article>
       <article>
         <h2>Public games and reports</h2>

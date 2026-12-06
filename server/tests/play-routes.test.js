@@ -27,8 +27,10 @@ test('shared-runtime published page bootstraps a cached Phaser transfer through 
   const res=nodeResponse();
   await sendPlayPage({query:{id}},res,{byId:async()=>({...game,sharedPhaser:true})},config);
   assert.equal(res.statusCode,200);
-  assert.match(res.body,/gameforge:phaser-ready/);
+  assert.match(res.body,/<script src="\/play-page\.js" defer><\/script>/);
   assert.match(res.body,/runtime\/phaser-3\.90\.0\.min\.js/);
+  assert.match(res.body,/data-src="\/play\/[0-9a-f-]+\/game" data-engine-src="\/runtime\/phaser-3\.90\.0\.min\.js"/);
+  assert.doesNotMatch(res.body,/<script>\s*\(/, 'play-page code must be external so Helmet’s /play CSP allows it');
   const frame=nodeResponse();
   await sendPlayGame({query:{id}},frame,{htmlById:async()=>'<html>new shared game</html>'});
   assert.match(frame.headers['content-security-policy'],/script-src 'unsafe-inline' blob:/);

@@ -67,6 +67,12 @@ export default function Editor({initialProject,projectId,initialRevision=1,asset
  },[]);
  const notify=useCallback((message,level='info')=>{setToast(message);logLine(message,level,'editor');clearTimeout(timer.current);timer.current=setTimeout(()=>setToast(''),4800)},[logLine]);
  const {status,flush,isDirty,revision,adopt}=usePersistence({store,projectId,initialRevision,api,onSaved,onError:msg=>notify(msg,'error')});
+  useEffect(()=>{
+   const frame=window.requestAnimationFrame(()=>{
+    if(document.querySelector('.gf-editor'))window.performance.mark('editor-ready');
+   });
+   return()=>window.cancelAnimationFrame(frame);
+  },[]);
  useEffect(()=>{let active=true;if(!projectId){setPublishInfo(null);return()=>{active=false}}api.getPublishedGame(projectId).then(result=>{if(active)setPublishInfo(result.published?result:null)}).catch(()=>{if(active)setPublishInfo(null)});return()=>{active=false}},[api,projectId]);
  const prefs=update=>{prefsChanged.current=true;setLayout(l=>{const next={...l,...(typeof update==='function'?update(l):update)};writeStorage(LAYOUT_STORAGE_KEY,next);return next})};
  const updateChecklist=useCallback(patch=>{setChecklist(prev=>{const next={...prev,...(typeof patch==='function'?patch(prev):patch)};writeStorage(CHECKLIST_STORAGE_KEY,next);if(projectId)api.setPrefs({editorChecklist:next}).catch(()=>{});return next})},[api,projectId]);

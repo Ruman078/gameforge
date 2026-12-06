@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 
 function driveDemo(runtime, template, state, dt) {
   const snap = runtime.inspect();
-  if (!snap) return;
+  if (!snap) return false;
   const bootName = {
     platformer: 'Forest Approach',
     arcade: 'Orbital Patrol',
@@ -18,12 +18,9 @@ function driveDemo(runtime, template, state, dt) {
     runtime.setInput('UP', false);
     runtime.setInput('DOWN', false);
     if (state.endWait > 1.35) {
-      state.endWait = 0;
-      state.timer = 0;
-      state.jumpAt = 0;
-      runtime.restartBoot();
+      return true;
     }
-    return;
+    return false;
   }
   state.endWait = 0;
   state.timer += dt;
@@ -42,8 +39,7 @@ function driveDemo(runtime, template, state, dt) {
       runtime.pulseInput('SPACE');
     }
     if (state.timer > 14) {
-      state.timer = 0;
-      runtime.restartBoot();
+      return true;
     }
   } else if (template === 'arcade') {
     const drones = snap.entities.filter(e => e.tag === 'drone').sort((a, b) => b.y - a.y);
@@ -56,8 +52,7 @@ function driveDemo(runtime, template, state, dt) {
       runtime.pulseInput('SPACE');
     }
     if (state.timer > 15) {
-      state.timer = 0;
-      runtime.restartBoot();
+      return true;
     }
   } else if (template === 'runner') {
     const ahead = snap.entities
@@ -78,10 +73,7 @@ function driveDemo(runtime, template, state, dt) {
       }
     }
     if (state.timer > 15) {
-      state.timer = 0;
-      runtime.setInput('DOWN', false);
-      runtime.setInput('SPACE', false);
-      runtime.restartBoot();
+      return true;
     }
   } else if (template === 'top-down') {
     const target = snap.entities.find(e => e.tag === 'lantern') || snap.entities.find(e => e.tag === 'beacon');
@@ -100,24 +92,26 @@ function driveDemo(runtime, template, state, dt) {
       runtime.setInput('UP', effDy < -16);
     }
     if (state.timer > 18) {
-      state.timer = 0;
-      runtime.restartBoot();
+      return true;
     }
   }
 
   void bootName;
+  return false;
 }
 
-export default function HeroLiveCanvas({ item, reducedMotion }) {
+export default function HeroLiveCanvas({ item, reducedMotion, onComplete }) {
   const wrapRef = useRef(null);
   const hostRef = useRef(null);
   const runtimeRef = useRef(null);
   const videoRef = useRef(null);
   const footageCanvasRef = useRef(null);
+  const onCompleteRef = useRef(onComplete);
   const [liveReady, setLiveReady] = useState(false);
   const [videoMounted, setVideoMounted] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
   const isFootage = item.key === 'platformer';
+  onCompleteRef.current = onComplete;
 
   useEffect(() => {
     setLiveReady(false);
@@ -271,7 +265,10 @@ export default function HeroLiveCanvas({ item, reducedMotion }) {
           const dt = Math.min(0.05, (ts - aiState.lastTs) / 1000);
           aiState.lastTs = ts;
           if (inView && !document.hidden && runtimeRef.current) {
-            driveDemo(runtimeRef.current, item.key, aiState, dt);
+            if (driveDemo(runtimeRef.current, item.key, aiState, dt)) {
+              onCompleteRef.current?.();
+              return;
+            }
           }
           rafId = window.requestAnimationFrame(loop);
         };
@@ -361,7 +358,6 @@ export default function HeroLiveCanvas({ item, reducedMotion }) {
             ref={videoRef}
             className="hero-video-source"
             autoPlay
-            loop
             muted
             playsInline
             preload="none"
@@ -373,6 +369,7 @@ export default function HeroLiveCanvas({ item, reducedMotion }) {
               if (playback?.then) playback.then(() => setVideoReady(true)).catch(() => {});
               else setVideoReady(true);
             }}
+            onEnded={() => onCompleteRef.current?.()}
           >
             <source src="/art/hero-demo.webm" type="video/webm" />
             <source src="/art/hero-demo.mp4" type="video/mp4" />

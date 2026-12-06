@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Boxes, ChevronRight, Play } from 'lucide-react';
 import { templates } from '../lib/catalog.js';
@@ -66,8 +66,34 @@ function Reveal({ as: Component = 'div', className = '', children, staggerMs = 0
 export default function Home({ user }) {
   const [preview, setPreview] = useState(null);
   const [active, setActive] = useState(templates[0]);
+  const [showcaseTransitioning, setShowcaseTransitioning] = useState(false);
   const reduce = useReducedMotion();
   const tabRefs = useRef([]);
+  const showcaseTimer = useRef(0);
+
+  const transitionTemplate = useCallback(target => {
+    window.clearTimeout(showcaseTimer.current);
+    setShowcaseTransitioning(true);
+    showcaseTimer.current = window.setTimeout(() => {
+      setActive(current => (typeof target === 'function' ? target(current) : target));
+      window.requestAnimationFrame(() => window.requestAnimationFrame(() => setShowcaseTransitioning(false)));
+    }, 220);
+  }, []);
+
+  const advanceShowcase = useCallback(() => {
+    if (reduce) return;
+    transitionTemplate(current => {
+      const index = templates.findIndex(item => item.key === current.key);
+      return templates[(index + 1) % templates.length];
+    });
+  }, [reduce, transitionTemplate]);
+
+  const selectTemplate = item => {
+    if (item.key === active.key) return;
+    transitionTemplate(item);
+  };
+
+  useEffect(() => () => window.clearTimeout(showcaseTimer.current), []);
 
   const launchTemplate = async (item = active, fullscreen = true) => {
     const { createProject } = await import('../../../shared/game.js');
@@ -83,7 +109,7 @@ export default function Home({ user }) {
     else if (event.key === 'End') nextIndex = last;
     else return;
     event.preventDefault();
-    setActive(templates[nextIndex]);
+    selectTemplate(templates[nextIndex]);
     tabRefs.current[nextIndex]?.focus();
   };
 
@@ -118,11 +144,11 @@ export default function Home({ user }) {
           </div>
 
           <div className="hero-showcase">
-            <div className="showcase-window">
+            <div className={`showcase-window${showcaseTransitioning ? ' is-transitioning' : ''}`}>
               <button type="button" className="showcase-play" aria-label={'Play ' + active.title + ' in fullscreen preview'} onClick={() => launchTemplate(active, true)}>
                 <Play size={15} fill="currentColor" />
               </button>
-              <HeroLiveCanvas item={active} reducedMotion={reduce} />
+              <HeroLiveCanvas item={active} reducedMotion={reduce} onComplete={advanceShowcase} />
               <div className="float-chip" aria-label="Edit this scene">
                 <span className="float-icon"><Boxes size={14} /></span>
                 <span>Every scene is editable</span>
@@ -144,7 +170,7 @@ export default function Home({ user }) {
                     role="tab"
                     aria-selected={selected}
                     tabIndex={selected ? 0 : -1}
-                    onClick={() => setActive(item)}
+                    onClick={() => selectTemplate(item)}
                     onKeyDown={e => onTabKeyDown(index, e)}
                     style={{ '--picker-accent': item.color }}
                   >

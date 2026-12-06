@@ -139,3 +139,20 @@ Moved files:
 - `render.yaml` → `archive/render.yaml`; retained the deployment configuration in the archive and left the Render deployment flow unchanged.
 
 Verification: `npm ci`, `npm run lint`, `npm run format:check`, `npm test` (28/28), and `npm run build` including prerender all passed. The first local `npm ci` attempt hit an esbuild file lock from the prior generated audit preview; after stopping that preview, the clean install succeeded. npm reported four dependency advisories (two moderate, two high); the audit workflow does not automatically apply potentially breaking dependency upgrades. The build still warns that `Scripts` is a 2.29 MB minified chunk; it is a separate lazy editor chunk, and optimizing it is outside this tooling item.
+
+## Item 11 — Editor timing, browser acceptance, and Speed Insights
+
+Changed files:
+
+- `client/src/editor/Editor.jsx` — mark `editor-ready` on the first animation frame after the editor root is rendered.
+- `tests/acceptance.js` — sign up and sign in with a test account, capture public/editor-demo routes at 375px and 1440px, verify the hero advances, measure `/projects` and editor readiness under 4× CPU / 150 ms / 1.6 Mbps throttling, and exercise audio, publish/play, persistence, and standalone export.
+- `.github/workflows/ci.yml` — install Chromium and run the Playwright acceptance scenario in CI.
+- `client/package.json`, `package-lock.json`, `client/src/app/App.jsx` — add and render Vercel Speed Insights; `client/src/pages/Legal.jsx` discloses its performance measurements in the Privacy Notice.
+- `client/src/pages/Home.jsx`, `client/src/ui/HeroLiveCanvas.jsx`, `client/src/styles/site.css` — advance to the next real starter when its complete video or live preview finishes, with a short opacity transition; reduced-motion users keep manual selection.
+- `server/src/presentation/play.js`, `client/public/play-page.js`, `server/tests/play-routes.test.js` — move play-page behavior into a same-origin external script allowed by Helmet’s `/play` CSP; defer loading the published-game iframe until the shared Phaser handshake listener is ready, and retain reporting for legacy games.
+- `tests/vercel-routing.test.js` — guard the known play/sitemap rewrites and the unmatched-path 404 behavior.
+- `CLEANUP_LOG.md` — record this item.
+
+Moved files: none.
+
+Verification: lint and format checks passed; `npm test` passed (30/30); the production build and prerender passed; the full browser acceptance flow passed, including an uploaded WAV played in editor preview, published play, and standalone export. Under 4× CPU, 150 ms latency, 1.6 Mbps down, and 750 Kbps up, `/projects` reached its primary create-project control in 2,073 ms and the editor’s first rendered frame was marked at 1,985 ms. The keyboard-only walkthrough passed for landing/navigation, project wizard, Library, editor menus, preview dialog, and sign-in; all inspected icon-only buttons had accessible names. Screenshots are in ignored `.local/audit/round4-step11/` (five routes at both viewport widths), and the timing JSON is `.local/audit/editor-ready-performance.json`. Speed Insights also needs to be enabled in the Vercel project dashboard; it cannot collect production data until the branch is deployed and that switch is enabled. The production URL queried during this item still returns Vercel `FUNCTION_INVOCATION_FAILED` on play and sitemap requests, while `/api/health` responds; this branch has not been deployed, so its publish-path fix is not yet verified against Vercel.

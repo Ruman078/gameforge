@@ -844,6 +844,21 @@ a {
   box-shadow: var(--gf-shadow-lg);
 }
 
+.showcase-art,
+.showcase-label,
+.showcase-status,
+.float-chip {
+  transition: opacity 220ms var(--gf-ease-out), transform 220ms var(--gf-ease-out);
+}
+
+.showcase-window.is-transitioning .showcase-art,
+.showcase-window.is-transitioning .showcase-label,
+.showcase-window.is-transitioning .showcase-status,
+.showcase-window.is-transitioning .float-chip {
+  opacity: 0;
+  transform: translateY(7px);
+}
+
 .showcase-art {
   position: relative;
   overflow: hidden;

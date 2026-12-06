@@ -44,3 +44,7 @@ jobs:
       - run: npm test
       - name: Vite build and prerender
         run: npm run build
+      - name: Install Chromium for browser acceptance
+        run: npx playwright install --with-deps chromium
+      - name: Authenticated browser acceptance and editor timing
+        run: npm run test:e2e

@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@vercel/speed-insights": "^2.1.1",
     "jszip": "3.10.1",
     "lucide-react": "0.462.0",
     "monaco-editor": "0.52.2",
