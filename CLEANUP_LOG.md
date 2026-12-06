@@ -70,7 +70,7 @@ Verification: `npm run build` and `npm test` passed. The live published URL stil
 Changed files:
 
 - `client/src/engine/export.js`, `client/src/editor/Editor.jsx` — publication creates a compact format without embedding Phaser; downloadable HTML exports still embed Phaser and remain self-contained.
-- `scripts/phaser-asset.js`, `shared/runtime.js`, `client/vite.config.js`, `scripts/prerender.js` — copy the pinned Phaser runtime to a versioned static path during build.
+- `scripts/phaser-asset.js`, `shared/runtime.js`, `client/src/engine/media.js`, `client/vite.config.js`, `scripts/prerender.js` — resolve and copy the pinned Phaser runtime to a versioned static path during build.
 - `server/src/infrastructure/published-games.js`, `server/src/presentation/play.js` — detect the compact format from stored HTML and transfer the cached runtime into the sandboxed frame. Older stored games retain their original inline runtime path.
 - `vercel.json` — cache the versioned runtime asset for one year.
 - `server/tests/persistence.test.js`, `server/tests/play-routes.test.js` — cover compact and legacy publication metadata and the unchanged `/play` CSP.
@@ -156,3 +156,28 @@ Changed files:
 Moved files: none.
 
 Verification: lint and format checks passed; `npm test` passed (30/30); the production build and prerender passed; the full browser acceptance flow passed, including an uploaded WAV played in editor preview, published play, and standalone export. Under 4× CPU, 150 ms latency, 1.6 Mbps down, and 750 Kbps up, `/projects` reached its primary create-project control in 2,073 ms and the editor’s first rendered frame was marked at 1,985 ms. The keyboard-only walkthrough passed for landing/navigation, project wizard, Library, editor menus, preview dialog, and sign-in; all inspected icon-only buttons had accessible names. Screenshots are in ignored `.local/audit/round4-step11/` (five routes at both viewport widths), and the timing JSON is `.local/audit/editor-ready-performance.json`. Speed Insights also needs to be enabled in the Vercel project dashboard; it cannot collect production data until the branch is deployed and that switch is enabled. The production URL queried during this item still returns Vercel `FUNCTION_INVOCATION_FAILED` on play and sitemap requests, while `/api/health` responds; this branch has not been deployed, so its publish-path fix is not yet verified against Vercel.
+
+## Item 12 — Final inventory and remaining verification
+
+No additional project code or data was removed in this item. This list is the complete path inventory changed between `backup/pre-audit-round-4` and the current branch; it includes the archive destination of the only moved file.
+
+Changed files:
+
+- Configuration and documentation: `.env.example`, `.github/workflows/ci.yml`, `.prettierrc.json`, `CLEANUP_LOG.md`, `DATABASE.md`, `README.md`, `eslint.config.js`, `package.json`, `package-lock.json`, `vercel.json`.
+- API and static deployment files: `api/index.js`, `api/play-game.js`, `api/play.js`, `client/index.html`, `client/public/.well-known/ard.json`, `client/public/llms.txt`, `client/public/play-page.js`, `client/vite.config.js`, `scripts/phaser-asset.js`, `scripts/prerender.js`, `scripts/site-url.js`, `shared/runtime.js`.
+- Client application: `client/src/app/App.jsx`, `client/src/editor/Editor.jsx`, `client/src/editor/Viewport.jsx`, `client/src/editor/editor.css`, `client/src/engine/export.js`, `client/src/engine/media.js`, `client/src/engine/script-host.js`, `client/src/entry-prerender.jsx`, `client/src/lib/api.js`, `client/src/lib/uploads.js`, `client/src/main.jsx`, `client/src/pages/Home.jsx`, `client/src/pages/Legal.jsx`, `client/src/pages/Library.jsx`, `client/src/styles/pages.css`, `client/src/styles/site.css`, `client/src/ui/Footer.jsx`, `client/src/ui/HeroLiveCanvas.jsx`, `client/src/ui/TemplateCard.jsx`.
+- Database and server: `database/migrations/005_reports.sql`, `server/src/app.js`, `server/src/config.js`, `server/src/domain/assets.js`, `server/src/infrastructure/database.js`, `server/src/infrastructure/migrate.js`, `server/src/infrastructure/published-context.js`, `server/src/infrastructure/published-games.js`, `server/src/presentation/play.js`, `server/src/presentation/projects.js`.
+- Tests: `server/tests/database-pool.test.js`, `server/tests/persistence.test.js`, `server/tests/play-routes.test.js`, `tests/acceptance.js`, `tests/uploads.test.js`, `tests/vercel-routing.test.js`.
+
+Moved file:
+
+- `render.yaml` → `archive/render.yaml` (retained in the repository; no project data, migrations `001`–`004`, or history was deleted or rewritten).
+
+Final status:
+
+- Completed locally: items 1–11 are committed individually on `audit-round-4`; this item records the final manifest. The backup tag is `backup/pre-audit-round-4`.
+- Still failing on the current deployed site: Vercel responds with `FUNCTION_INVOCATION_FAILED` for `/play/:id`, `/play/:id/game`, direct play handlers, and sitemap requests. `/api/health` returns 200. The branch passed local unit and full browser tests, but it has not been deployed, and the deployed function logs were not available here; production publish behavior therefore remains unverified and must be checked after deployment.
+- Not activated externally: the Speed Insights component is in the app, but Vercel Speed Insights must be enabled in the project dashboard. That dashboard setting was not changed.
+- Upload storage: direct-to-object-storage was not configured because no storage provider/credentials were available. The requested alternative is implemented: oversized requests are rejected with clear size-limit guidance.
+
+Verification for this final log-only item: `npm run lint`, `npm run format:check`, `npm test`, and `npm run build` including prerender all passed immediately before committing the item. The latest browser acceptance and keyboard walkthrough passed in item 11.
