@@ -29,3 +29,13 @@ Changed files:
 Moved files: none.
 
 Verification: `npm run build` and `npm test` passed (24 tests); a post-build check confirmed no unresolved placeholder or prior production domain remains in the built landing HTML.
+
+## Item 3 — Security response headers
+
+Changed files:
+
+- `vercel.json` — added app-shell CSP, HSTS, nosniff, referrer, and permissions headers. Added one-year immutable caching for hashed `/assets/*` files. The global header rule excludes `/play` so the game endpoint keeps its existing CSP.
+
+Moved files: none.
+
+Verification: Vercel config assertions, `npm run build`, and `npm test` passed (24 tests). Header delivery on the live Vercel deployment is not verified until this branch is deployed.
