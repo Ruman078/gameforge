@@ -8,11 +8,11 @@ import TemplateCard from '../ui/TemplateCard.jsx';
 import {templates,templateFor} from '../lib/catalog.js';
 import Wizard from './Wizard.jsx';
 const date=value=>value?new Date(value).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'';
-export default function Dashboard({user}){
+export default function Dashboard({user,sessionReady=true}){
  const [items,setItems]=useState(null),[error,setError]=useState(''),[query,setQuery]=useState(''),[sort,setSort]=useState('recent'),[layout,setLayout]=useState('grid'),[menu,setMenu]=useState(''),[operation,setOperation]=useState(null),[busy,setBusy]=useState(false);
- const navigate=useNavigate(),loc=useLocation(),input=useRef(null),menuTrigger=useRef(null),menuList=useRef(null);const wizard=loc.pathname.endsWith('/new');
+ const navigate=useNavigate(),loc=useLocation(),input=useRef(null),menuTrigger=useRef(null),menuList=useRef(null);const wizard=sessionReady&&loc.pathname.endsWith('/new');
  async function refresh(){try{setItems(await api.listProjects());}catch(e){setError(e.message);}}
- useEffect(()=>{refresh();},[]);
+ useEffect(()=>{if(sessionReady&&user)refresh();},[sessionReady,user?.id]);
  useEffect(()=>{
   if(!menu)return;
   const close=e=>{if(!e.target.closest('.project-menu-wrap'))setMenu('');};
@@ -45,7 +45,7 @@ export default function Dashboard({user}){
   <AppHeader user={user}/>
   <main className="site-main interior">
    <div className="section-bar">
-    <div><div className="section-kicker"><span/>Your workspace</div><h1>Project library<span>.</span></h1><p>Welcome back, {user.username}.</p></div>
+    <div><div className="section-kicker"><span/>Your workspace</div><h1>Project library<span>.</span></h1><p>{user?`Welcome back, ${user.username}.`:'Restoring your workspace…'}</p></div>
     <div className="actions"><Button tone="secondary" disabled={busy} onClick={()=>input.current.click()}><Upload size={16}/>Import project</Button><LinkButton data-create-project="" to="/projects/new"><Plus size={17}/>Create project</LinkButton></div>
    </div>
    <input ref={input} type="file" accept=".gameforge,.zip" hidden onChange={e=>{imported(e.target.files[0]);e.target.value='';}}/>
@@ -55,7 +55,7 @@ export default function Dashboard({user}){
     <select aria-label="Sort projects" title="Sort projects" value={sort} onChange={e=>setSort(e.target.value)}><option value="recent">Recently edited</option><option value="created">Newest created</option><option value="name">Name A–Z</option></select>
     <div className="view-switch">{[['grid',LayoutGrid,'Grid view'],['list',List,'List view']].map(([key,Icon,label])=><button key={key} type="button" title={label} aria-label={label} aria-pressed={layout===key} onClick={()=>setLayout(key)}><Icon size={16}/></button>)}</div>
    </div>
-   {items===null?(!error&&<Loading>Loading projects…</Loading>):visible.length===0?
+   {items===null?(!error&&<Loading>{sessionReady?'Loading projects…':'Restoring session…'}</Loading>):visible.length===0?
     <div className="empty-library"><div className="empty-art-stage" aria-hidden="true"><img src="/art/hero.png" alt="" width={30} height={42}/><img src="/art/coin.png" alt="" width={24} height={24}/><img src="/art/portal.png" alt="" width={30} height={46}/></div><h2>{query?'No matching projects':'Your first game starts here'}</h2><p>{query?'Try a different project name or clear your search filter.':'Create a fresh world from scratch, upload a .gameforge archive, or customize one of our playable starters.'}</p>{!query&&<div className="empty-library-actions"><LinkButton to="/projects/new"><Plus size={16}/>Create project</LinkButton><Link className="text-action" to="/templates">Start from a template</Link></div>}</div>:
     <div className={'project-cards '+layout}>{visible.map(project=>{
      const template=templateFor(project),menuId='project-menu-'+project.id;
@@ -74,8 +74,8 @@ export default function Dashboard({user}){
       </div>
      </article>;
     })}</div>}
-   <div className="section-bar dashboard-templates"><div><h2>Starter templates</h2><p>Open a playable world in the editor.</p></div><Link to="/templates" className="text-action">Browse library</Link></div>
-   <div className="template-grid">{templates.map(template=><TemplateCard key={template.key} item={template}/>)}</div>
+   {sessionReady&&<><div className="section-bar dashboard-templates"><div><h2>Starter templates</h2><p>Open a playable world in the editor.</p></div><Link to="/templates" className="text-action">Browse library</Link></div>
+   <div className="template-grid">{templates.map(template=><TemplateCard key={template.key} item={template}/>)}</div></>}
   </main>
   {wizard&&<Wizard onClose={closeWizard} existingNames={(items||[]).map(project=>project.name)}/>}
   {operation&&<Modal title={operation.action==='Unpublish'?'Unpublish game':operation.action+' project'} onClose={()=>setOperation(null)}>
