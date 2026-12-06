@@ -40,7 +40,7 @@ function MouseGlow({enabled}){
 }
 function Protected({ready,user,children,loading}){const loc=useLocation();return !ready?(loading||<Loading>Restoring session…</Loading>):user?children:<Navigate to="/signin" replace state={{from:loc.pathname}}/>;}
 export function AppShell({prerendered={}}){
- const [user,setUser]=useState(api.user),[ready,setReady]=useState(false),[projectBootstrap,setProjectBootstrap]=useState(null),[hydrated,setHydrated]=useState(false),nav=useNavigate(),draft=useRef(null),location=useLocation(),reduce=useReducedMotion(),firstPath=useRef(location.pathname),[navigated,setNavigated]=useState(false);
+ const [user,setUser]=useState(api.user),[ready,setReady]=useState(false),[projectBootstrap,setProjectBootstrap]=useState(null),[hydrated,setHydrated]=useState(false),nav=useNavigate(),draft=useRef(null),focusRequest=useRef(null),location=useLocation(),reduce=useReducedMotion(),firstPath=useRef(location.pathname),[navigated,setNavigated]=useState(false);
  const Home=prerendered.Home||LazyHome;
  const Auth=prerendered.Auth||LazyAuth;
  const ForgotPassword=prerendered.ForgotPassword||LazyForgotPassword;
@@ -53,6 +53,7 @@ export function AppShell({prerendered={}}){
  useEffect(()=>{if(location.pathname.startsWith('/projects'))loadDashboard();else if(location.pathname==='/settings')loadSettings();else if(location.pathname.startsWith('/editor'))loadEditorRoute();},[location.pathname]);
  useEffect(()=>{setHydrated(true);},[]);
  useEffect(()=>{if(location.pathname!==firstPath.current)setNavigated(true);},[location.pathname]);
+ useEffect(()=>{if(!location.state?.focusCreateProject||focusRequest.current===location.key)return;focusRequest.current=location.key;const frame=window.requestAnimationFrame(()=>{document.querySelector('[data-create-project]')?.focus({preventScroll:true});nav(location.pathname,{replace:true,state:null});});return()=>window.cancelAnimationFrame(frame);},[location.key,location.pathname,location.state,nav]);
  useEffect(()=>{let active=true;const off=api.subscribe(setUser);(async()=>{try{const restored=await api.restore();if(restored&&firstPath.current.startsWith('/projects')){try{const projects=await api.listProjects();if(active)setProjectBootstrap({userId:restored.id,projects});}catch(error){if(active)setProjectBootstrap({userId:restored.id,error:error.message});}}}catch{}finally{if(active)setReady(true);}})();return()=>{active=false;off();};},[]);
  useEffect(()=>{let active=true;if(user)api.getPrefs().then(p=>{if(active)applyTheme(p);}).catch(()=>{});else applyTheme();return()=>{active=false;};},[user?.id]);
  async function promote(){if(!draft.current)return null;const {document,files}=draft.current;const result=files.length?await api.importProject(document,files):await api.createProject(document);draft.current=null;return '/editor/'+result.id;}
