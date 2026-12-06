@@ -64,19 +64,23 @@ function driveDemo(runtime, template, state, dt) {
       .filter(e => e.tag === 'cactus' && e.x > player.x + 8 && e.x < player.x + 215)
       .sort((a, b) => a.x - b.x);
     const front = ahead[0];
-    const hasHighArchOrFlyer = front && front.y < 512 && !ahead.some(o => Math.abs(o.x - front.x) < 35 && o.y > 495);
-    if (hasHighArchOrFlyer) {
+    const shouldCrouch = front && front.y <= 510;
+    if (shouldCrouch) {
+      runtime.setInput('SPACE', false);
       runtime.setInput('DOWN', true);
     } else {
       runtime.setInput('DOWN', false);
-      if (front && front.x < player.x + 178 && state.timer - state.jumpAt > 0.45) {
+      if (front && front.x < player.x + 175 && state.timer - state.jumpAt > 0.5) {
         state.jumpAt = state.timer;
         runtime.pulseInput('SPACE');
+      } else if (state.timer - state.jumpAt > 0.28) {
+        runtime.setInput('SPACE', false);
       }
     }
     if (state.timer > 15) {
       state.timer = 0;
       runtime.setInput('DOWN', false);
+      runtime.setInput('SPACE', false);
       runtime.restartBoot();
     }
   } else if (template === 'top-down') {

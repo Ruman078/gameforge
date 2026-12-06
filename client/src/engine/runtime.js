@@ -134,6 +134,15 @@ export function createRuntime(Phaser,parent,source,urls={},options={}) {
           if(matter)e.view[axis==='x'?'setVelocityX':'setVelocityY'](v);
           else e.view.body[axis==='x'?'setVelocityX':'setVelocityY'](v);
         },
+        jumpCut:(e,factor=0.42)=>{
+          if(!e.view.body || bodyOptions(e.def).type!=='dynamic')return;
+          const vy=e.view.body.velocity.y;
+          if(vy<(matter?-1.5:-90)){
+            const next=vy*bounded(factor,0.1,0.9,0.42);
+            if(matter)e.view.setVelocityY(next);
+            else e.view.body.setVelocityY(next);
+          }
+        },
         position:(e,x,y,relative=false)=>{const xx=relative?e.view.x+number(x):number(x,e.view.x),yy=relative?e.view.y+number(y):number(y,e.view.y);e.view.setPosition(xx,yy);if(!matter&&e.view.body)e.view.body.reset(xx,yy);},
         visible:(e,v)=>{e.view.setVisible(Boolean(v));this.hud?.draw(this.worldVariables,this.paused);},
         destroy:e=>this.removeEntity(e),
@@ -205,8 +214,8 @@ export function createRuntime(Phaser,parent,source,urls={},options={}) {
       }
       if (!options.embed) {
         const keyboard=this.input.keyboard;
-        this.down=ev=>{const key=keyName(ev.code&&ev.code.startsWith('Key')||ev.code==='Space'?ev.code:ev.key);if(this.pressed.has(key))return;this.pressed.add(key);this.interpreter.fire('keyDown',{key});};
-        this.up=ev=>{const key=keyName(ev.code&&ev.code.startsWith('Key')||ev.code==='Space'?ev.code:ev.key);this.pressed.delete(key);this.interpreter.fire('keyUp',{key});};
+        this.down=ev=>{const key=keyName(ev.code&&ev.code.startsWith('Key')||ev.code==='Space'?ev.code:ev.key);if(['LEFT','RIGHT','UP','DOWN','SPACE'].includes(key)&&!ev.target?.closest?.('input,textarea,select,[contenteditable=true],.monaco-editor'))ev.preventDefault?.();if(this.pressed.has(key))return;this.pressed.add(key);this.interpreter.fire('keyDown',{key});};
+        this.up=ev=>{const key=keyName(ev.code&&ev.code.startsWith('Key')||ev.code==='Space'?ev.code:ev.key);if(!this.pressed.delete(key))return;this.interpreter.fire('keyUp',{key});};
         this.blur=()=>this.pressed.clear();
         keyboard?.on('keydown',this.down);keyboard?.on('keyup',this.up);
         keyboard?.addCapture(['LEFT','RIGHT','UP','DOWN','SPACE']);

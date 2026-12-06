@@ -50,6 +50,7 @@ export function createInterpreter(host, rules, variables) {
         case 'velocityX': case 'velocityY': case 'addVelocityX': case 'addVelocityY':
           for(const e of list)host.velocity(e,a.type.endsWith('X')?'x':'y',v,a.type.startsWith('add'));break;
         case 'jump':for(const e of list) if(host.grounded(e))host.velocity(e,'y',-Math.abs(v));break;
+        case 'jumpCut':for(const e of list) host.jumpCut?.(e,a.factor??0.42);break;
         case 'destroy':for(const e of list)host.destroy(e);break;
         case 'setPosition':case 'move':for(const e of list)host.position(e,a.x,a.y,a.type==='move');break;
         case 'rotate':for(const e of list)e.view.setAngle(e.view.angle+v);break;
