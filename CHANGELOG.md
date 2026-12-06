@@ -1,5 +1,11 @@
 # Change history
 
+## Round 3
+
+- Added a recorded 7.21-second muted editor and play loop to the landing hero with a WebP poster, valid VP9 WebM and H.264 MP4 assets, post-LCP loading, and a reduced-motion poster-only fallback.
+- Preserved the static hero image as the LCP candidate and used a canvas to display video frames without introducing a later video LCP candidate.
+- Verified both video files decode, checked that reduced-motion mode requests no video, and compared mobile Lighthouse: LCP 1,881 ms before / 1,883 ms after, performance 100 both, CLS 0 both.
+
 ## 0.3.0
 
 - Fixed a React crash in `Viewport.jsx` during tilemap painting when scene objects were present (`drag?.props?.[source.id]`).

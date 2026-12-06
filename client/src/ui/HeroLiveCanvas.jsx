@@ -112,11 +112,112 @@ export default function HeroLiveCanvas({ item, reducedMotion }) {
   const wrapRef = useRef(null);
   const hostRef = useRef(null);
   const runtimeRef = useRef(null);
+  const videoRef = useRef(null);
+  const footageCanvasRef = useRef(null);
   const [liveReady, setLiveReady] = useState(false);
+  const [videoMounted, setVideoMounted] = useState(false);
+  const [videoReady, setVideoReady] = useState(false);
+  const isFootage = item.key === 'platformer';
 
   useEffect(() => {
     setLiveReady(false);
-    if (reducedMotion) return undefined;
+    setVideoReady(false);
+    if (!isFootage || reducedMotion) {
+      setVideoMounted(false);
+      return undefined;
+    }
+
+    let cancelled = false;
+    let idleId = 0;
+    let postLoadTimer = 0;
+    let onPageLoad = null;
+
+    const triggerMount = () => {
+      if (cancelled || navigator.connection?.saveData) return;
+      setVideoMounted(true);
+    };
+
+    const scheduleAfterLcp = () => {
+      if (cancelled) return;
+      window.clearTimeout(postLoadTimer);
+      const deferMedia = () => {
+        if (cancelled) return;
+        // Let the eager poster paint and LCP settle before the video can request bytes.
+        postLoadTimer = window.setTimeout(() => {
+          if ('requestIdleCallback' in window) {
+            idleId = window.requestIdleCallback(triggerMount, { timeout: 1200 });
+          } else {
+            triggerMount();
+          }
+        }, 1800);
+      };
+      if (document.readyState === 'complete') deferMedia();
+      else {
+        onPageLoad = deferMedia;
+        window.addEventListener('load', onPageLoad, { once: true });
+      }
+    };
+
+    const el = wrapRef.current;
+    const observer = typeof IntersectionObserver !== 'undefined' && el
+      ? new IntersectionObserver(entries => {
+          if (entries[0]?.isIntersecting) {
+            scheduleAfterLcp();
+            observer.disconnect();
+          }
+        }, { threshold: 0.1 })
+      : null;
+
+    if (el && observer) {
+      observer.observe(el);
+    } else {
+      scheduleAfterLcp();
+    }
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(postLoadTimer);
+      if (onPageLoad) window.removeEventListener('load', onPageLoad);
+      if (idleId && 'cancelIdleCallback' in window) window.cancelIdleCallback(idleId);
+      observer?.disconnect();
+    };
+  }, [isFootage, reducedMotion]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    const canvas = footageCanvasRef.current;
+    if (!videoMounted || !videoReady || !video || !canvas) return undefined;
+
+    const context = canvas.getContext('2d', { alpha: false });
+    if (!context) return undefined;
+    let active = true;
+    let animationFrame = 0;
+    let videoFrame = 0;
+    const drawFrame = () => {
+      if (!active) return;
+      if (!document.hidden && video.readyState >= video.HAVE_CURRENT_DATA) {
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      }
+      if (typeof video.requestVideoFrameCallback === 'function') {
+        videoFrame = video.requestVideoFrameCallback(drawFrame);
+      } else {
+        animationFrame = window.requestAnimationFrame(drawFrame);
+      }
+    };
+    drawFrame();
+
+    return () => {
+      active = false;
+      window.cancelAnimationFrame(animationFrame);
+      if (videoFrame && typeof video.cancelVideoFrameCallback === 'function') {
+        video.cancelVideoFrameCallback(videoFrame);
+      }
+    };
+  }, [videoMounted, videoReady]);
+
+  useEffect(() => {
+    setLiveReady(false);
+    if (isFootage || reducedMotion) return undefined;
 
     let cancelled = false;
     let rafId = 0;
@@ -234,15 +335,19 @@ export default function HeroLiveCanvas({ item, reducedMotion }) {
       runtimeRef.current?.destroy();
       runtimeRef.current = null;
     };
-  }, [item.key, reducedMotion]);
+  }, [isFootage, item.key, reducedMotion]);
+
+  const showFootagePoster = isFootage && reducedMotion;
+  const posterWebp = showFootagePoster ? '/art/hero-demo-poster.webp' : item.webp;
+  const posterFallback = showFootagePoster ? '/art/hero-demo-poster.webp' : item.image;
 
   return (
     <div ref={wrapRef} className="showcase-art" style={{ '--showcase-accent': item.color }}>
       <picture>
-        {item.webp && <source srcSet={item.webp} type="image/webp" />}
+        {posterWebp && <source srcSet={posterWebp} type="image/webp" />}
         <img
-          src={item.image}
-          alt={`${item.title} live gameplay scene`}
+          src={posterFallback}
+          alt={isFootage ? 'GameForge editor building and playtesting Mosslight Hollow' : `${item.title} live gameplay scene`}
           width={960}
           height={540}
           fetchpriority="high"
@@ -250,7 +355,40 @@ export default function HeroLiveCanvas({ item, reducedMotion }) {
           decoding="async"
         />
       </picture>
-      {!reducedMotion && (
+      {isFootage && videoMounted && !reducedMotion && (
+        <>
+          <video
+            ref={videoRef}
+            className="hero-video-source"
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="none"
+            poster="/art/hero-demo-poster.webp"
+            aria-hidden="true"
+            tabIndex={-1}
+            onCanPlay={() => {
+              const playback = videoRef.current?.play();
+              if (playback?.then) playback.then(() => setVideoReady(true)).catch(() => {});
+              else setVideoReady(true);
+            }}
+          >
+            <source src="/art/hero-demo.webm" type="video/webm" />
+            <source src="/art/hero-demo.mp4" type="video/mp4" />
+          </video>
+          {videoReady && (
+            <canvas
+              ref={footageCanvasRef}
+              className="hero-footage is-ready"
+              width="960"
+              height="540"
+              aria-hidden="true"
+            />
+          )}
+        </>
+      )}
+      {!isFootage && !reducedMotion && (
         <div
           ref={hostRef}
           className={`hero-canvas-host${liveReady ? ' is-ready' : ''}`}

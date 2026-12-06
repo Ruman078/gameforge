@@ -132,7 +132,7 @@ export default function Home({ user }) {
                 <span>{active.genre}</span>
                 <b>{active.title}</b>
               </div>
-              <div className="showcase-status"><i />{reduce ? 'Static preview' : 'Live engine'}</div>
+              <div className="showcase-status"><i />{reduce ? 'Static preview' : (active.key === 'platformer' ? 'Editor footage' : 'Live engine')}</div>
             </div>
             <div className="hero-picker" role="tablist" aria-label="Starter game scenes">
               {templates.map((item, index) => {
