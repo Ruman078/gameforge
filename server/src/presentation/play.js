@@ -11,6 +11,13 @@ function validId(value) {
   return result.success ? result.data : null;
 }
 
+function respond(res, status, headers, body) {
+  res.statusCode = status;
+  for (const [name, value] of Object.entries(headers)) res.setHeader(name, value);
+  res.end(body);
+  return res;
+}
+
 export function publicGameRoutes(published) {
   const router = Router();
   router.get('/:id', async (req, res) => {
@@ -37,31 +44,29 @@ export function playPageHtml(game, id, config) {
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${title} — GameForge"><meta name="twitter:description" content="${description}"><meta name="twitter:image" content="${escapeHtml(image)}">
 <link rel="icon" href="/favicon.svg"><style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#111014;color:#f7f4fb;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}body{padding:24px}.page{width:min(1100px,100%);margin:auto}.top{display:flex;align-items:center;justify-content:space-between;margin:0 0 24px}.brand{font-weight:800;letter-spacing:-.04em;color:inherit;text-decoration:none}.brand span{color:#a77bff}.back{color:#c8b6f5;text-decoration:none;font-size:14px}.heading{display:flex;align-items:end;justify-content:space-between;gap:24px;margin:0 0 18px}.heading h1{font-size:clamp(28px,5vw,52px);line-height:1.02;letter-spacing:-.055em;margin:0}.heading p{margin:10px 0 0;color:#b9b3c3}.heading strong{color:#fff}.actions{display:flex;gap:10px;flex-shrink:0}.actions a{display:inline-flex;min-height:44px;align-items:center;justify-content:center;padding:0 17px;border-radius:8px;font-weight:700;text-decoration:none}.make{color:#17131f;background:#b28bff}.game{width:100%;aspect-ratio:16/9;min-height:340px;border:1px solid #403947;background:#08070a;border-radius:12px;overflow:hidden}.game iframe{display:block;width:100%;height:100%;border:0;background:#111}.foot{display:flex;justify-content:space-between;gap:12px;color:#948d9f;font-size:13px;margin-top:12px}@media(max-width:650px){body{padding:16px}.heading{display:block}.actions{margin-top:16px}.game{min-height:250px}.foot{flex-direction:column}}
-</style></head><body><main class="page"><header class="top"><a class="brand" href="/">Game<span>Forge</span></a><a class="back" href="/templates">Explore templates</a></header><section class="heading"><div><h1>${title}</h1><p>Created by <strong>${creator}</strong></p></div><nav class="actions" aria-label="Game actions"><a class="make" href="/templates">Make your own</a></nav></section><div class="game"><iframe title="Play ${title}" src="${frame}" sandbox="allow-scripts allow-pointer-lock" allow="fullscreen; gamepad" allowfullscreen></iframe></div><footer class="foot"><span>Published with GameForge</span><span>Game code runs in an isolated frame.</span></footer></main></body></html>`;
+</style></head><body><main class="page"><header class="top"><a class="brand" href="/">Game<span>Forge</span></a><a class="back" href="/templates">Explore templates</a></header><section class="heading"><div><h1>${title}</h1><p>Created by <strong>${creator}</strong></p></div><nav class="actions" aria-label="Game actions"><a class="make" href="/templates">Make your own</a></nav></section><div class="game"><iframe title="Play ${title}" src="${frame}" sandbox="allow-scripts allow-pointer-lock" allow="autoplay; fullscreen; gamepad" allowfullscreen></iframe></div><footer class="foot"><span>Published with GameForge</span><span>Game code runs in an isolated frame.</span></footer></main></body></html>`;
 }
 
 export async function sendPlayPage(req, res, published, config, idValue = req.params?.id || req.query?.id) {
   const id = validId(idValue);
-  if (!id) return res.status(404).type('html').send('<!doctype html><title>Game not found — GameForge</title><h1>Game not found</h1><p>This published game is unavailable.</p>');
+  if (!id) return respond(res,404,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store'},'<!doctype html><title>Game not found — GameForge</title><h1>Game not found</h1><p>This published game is unavailable.</p>');
   const game = await published.byId(id);
-  if (!game) return res.status(404).type('html').send('<!doctype html><title>Game not found — GameForge</title><h1>Game not found</h1><p>This published game is unavailable.</p>');
-  res.set({'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store','Referrer-Policy':'strict-origin-when-cross-origin','X-Content-Type-Options':'nosniff'});
-  return res.send(playPageHtml(game,id,config));
+  if (!game) return respond(res,404,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store'},'<!doctype html><title>Game not found — GameForge</title><h1>Game not found</h1><p>This published game is unavailable.</p>');
+  return respond(res,200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store','Referrer-Policy':'strict-origin-when-cross-origin','X-Content-Type-Options':'nosniff'},playPageHtml(game,id,config));
 }
 
 export async function sendPlayGame(req, res, published, idValue = req.params?.id || req.query?.id) {
   const id = validId(idValue);
-  if (!id) return res.status(404).type('text').send('Game not found');
+  if (!id) return respond(res,404,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'private, no-store'},'Game not found');
   const html = await published.htmlById(id);
-  if (!html) return res.status(404).type('text').send('Game not found');
-  res.set({
+  if (!html) return respond(res,404,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'private, no-store'},'Game not found');
+  return respond(res,200,{
     'Content-Type':'text/html; charset=utf-8',
     'Cache-Control':'private, no-store',
     'X-Content-Type-Options':'nosniff',
     'Referrer-Policy':'no-referrer',
     'Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data: blob:; connect-src 'none'; worker-src blob:; base-uri 'none'; form-action 'none'; object-src 'none'; frame-ancestors 'self'; sandbox allow-scripts allow-pointer-lock"
-  });
-  return res.send(html);
+  },html);
 }
 
 export function playRoutes(published, config) {
@@ -75,6 +80,5 @@ export async function sendSitemap(req, res, published, config) {
   const ids = await published.allIds();
   const urls = [...publicRoutes, ...ids.map(id => `/play/${id}`)];
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map(route => `<url><loc>${escapeHtml(absolute(config.CLIENT_ORIGIN,route))}</loc></url>`).join('')}</urlset>`;
-  res.set({'Content-Type':'application/xml; charset=utf-8','Cache-Control':'public, max-age=0, s-maxage=60','X-Content-Type-Options':'nosniff'});
-  return res.send(xml);
+  return respond(res,200,{'Content-Type':'application/xml; charset=utf-8','Cache-Control':'public, max-age=0, s-maxage=60','X-Content-Type-Options':'nosniff'},xml);
 }

@@ -75,10 +75,12 @@ async function creativeChecks(page){
     const s=(window.testRuntime?.game||window.acceptanceGame).scene.getScenes(true)[0];
     return s?.worldVariables?.ScriptStarted===true && [...s.records.values()].some(e=>e.def.tag==='fixture'&&e.view.anims.isPlaying&&e.view.anims.currentFrame.index===2);
   },null,{timeout:9000}).catch(async err=>{console.log(await page.evaluate(()=>{const s=(window.testRuntime?.game||window.acceptanceGame).scene.getScenes(true)[0],a=[...s.records.values()].find(e=>e.def.tag==='fixture').view.anims;return {variables:{...s.worldVariables},playing:a?.isPlaying,frame:a?.currentFrame?.index,logs:window.runtimeLogs};}));throw err;});
-  await page.locator('canvas').click({position:{x:30,y:30}});await page.keyboard.press('P');
+  await page.locator('canvas').evaluate(canvas=>canvas.focus());await page.keyboard.press('P');
   await page.waitForFunction(()=>{
     const game=window.testRuntime?.game||window.acceptanceGame;return game.sound.getAllPlaying().some(sound=>sound.key==='asset:fixture-tone');
   },null,{timeout:3000});
+  const audio=await page.evaluate(()=>{const game=window.testRuntime?.game||window.acceptanceGame;const playing=game.sound.getAllPlaying().find(sound=>sound.key==='asset:fixture-tone');return {state:game.sound.context?.state||'no-context',playing:!!playing&&playing.volume>0};});
+  assert.deepEqual(audio,{state:'running',playing:true});
 }
 try {
   for(const type of process.argv.includes('--matter-only')?[]:process.argv.includes('--top-down-only')?['top-down']:['platformer','arcade','runner','top-down']){

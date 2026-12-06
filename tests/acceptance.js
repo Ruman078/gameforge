@@ -19,6 +19,14 @@ const input=name=>page.getByLabel(name,{exact:true});
 const activeDialog=()=>page.locator('dialog[open]').last();
 let standalone,step='start';
 function phase(note){step=note;console.log('• '+note);}
+function testTone(){
+ const rate=8000,samples=rate/2,buf=Buffer.alloc(44+samples);
+ buf.write('RIFF',0);buf.writeUInt32LE(36+samples,4);buf.write('WAVEfmt ',8);buf.writeUInt32LE(16,16);
+ buf.writeUInt16LE(1,20);buf.writeUInt16LE(1,22);buf.writeUInt32LE(rate,24);buf.writeUInt32LE(rate,28);
+ buf.writeUInt16LE(1,32);buf.writeUInt16LE(8,34);buf.write('data',36);buf.writeUInt32LE(samples,40);
+ for(let i=0;i<samples;i++)buf[44+i]=128+Math.round(32*Math.sin(i*2*Math.PI*440/rate));
+ return buf;
+}
 async function menu(name,item){await button(name).click();await page.getByRole('menuitem',{name:item,exact:false}).click();}
 async function newScene(name){await menu('Scene','New scene');const dlg=activeDialog();await dlg.getByLabel('Scene name').fill(name);await dlg.getByRole('button',{name:'Create',exact:true}).click();}
 async function add(type){await page.locator('.gf-toolbaradd').click();await activeDialog().getByRole('button',{name:type,exact:true}).click();}
@@ -42,6 +50,17 @@ async function actualGameTest(target){
  }
  await waitStep('create entities',()=>window.acceptanceGame?.scene.getScenes(true)[0]?.records?.size>=7);
  await waitStep('initial grounded',()=>{const s=window.acceptanceGame.scene.getScenes(true)[0];const p=[...s.records.values()].find(e=>e.def.tag==='player');return !!p.view.body?.blocked.down;});
+ await target.locator('canvas').click();
+ await target.keyboard.press('P');
+ try{await target.waitForFunction(()=>{
+  const sound=window.acceptanceGame?.sound,playing=sound?.getAllPlaying().find(item=>item.key.startsWith('asset:'));
+  return sound?.context?.state==='running'&&playing&&playing.volume>0;
+ },null,{timeout:3000});}catch(error){
+  console.error('Uploaded audio diagnostic:',await target.evaluate(()=>{const sound=window.acceptanceGame?.sound;return {context:sound?.context?.state,locked:sound?.locked,muted:sound?.mute,cache:sound?.game?.cache?.audio?.getKeys?.(),playing:sound?.getAllPlaying?.().map(item=>({key:item.key,volume:item.volume}))};}));
+  throw error;
+ }
+ const audio=await target.evaluate(()=>({state:window.acceptanceGame.sound.context?.state,playing:window.acceptanceGame.sound.getAllPlaying().some(item=>item.key.startsWith('asset:')&&item.volume>0)}));
+ assert.deepEqual(audio,{state:'running',playing:true});
  const y=await target.evaluate(()=>[...window.acceptanceGame.scene.getScenes(true)[0].records.values()].find(e=>e.def.tag==='player').view.y);
  await target.keyboard.down('Space');
  await waitStep('jump',y=>[...window.acceptanceGame.scene.getScenes(true)[0].records.values()].find(e=>e.def.tag==='player')?.view.y<y-12,y);
@@ -63,7 +82,7 @@ try{
  phase('Create an empty platformer and two scenes');await page.getByRole('link',{name:'Create project'}).first().click();await input('Project name').fill('Acceptance world');await activeDialog().getByRole('button',{name:/Advanced settings/}).click();await activeDialog().getByRole('combobox',{name:'Game type'}).click();await activeDialog().getByRole('option',{name:'Platformer'}).click();await activeDialog().getByRole('combobox',{name:'Resolution preset'}).click();await activeDialog().getByRole('option',{name:/800 × 600/}).click();await activeDialog().getByRole('button',{name:'Create project'}).click();await page.waitForURL('**/editor/*');
  await newScene('Gameplay');const main=await input('Active scene').inputValue();await button('Manage scenes').click();await button('Set as startup scene').click();await activeDialog().getByRole('button',{name:'Close dialog'}).click();
  await newScene('Game over');const end=await input('Active scene').inputValue();await add('Text');await edit({'Text content':'Game over'});await input('Active scene').selectOption(main);
- phase('Upload and drag a sprite, configure physics, and build ground');await page.getByRole('tab',{name:'Assets',exact:true}).click();await page.locator('.gf-assets input[type=file]').setInputFiles('client/public/art/hero.png');
+ phase('Upload sprite and WAV audio, configure physics, and build ground');await page.getByRole('tab',{name:'Assets',exact:true}).click();await page.locator('.gf-assets input[type=file]').setInputFiles([{name:'hero.png',mimeType:'image/png',buffer:await readFile('client/public/art/hero.png')},{name:'tone.wav',mimeType:'audio/wav',buffer:testTone()}]);await page.locator('.gf-assets .gf-assetgrid button').filter({hasText:'tone.wav'}).waitFor();
  const asset=page.locator('.gf-assets .gf-assetgrid button').filter({hasText:'hero.png'});await asset.dragTo(input('Interactive scene viewport'));
  await edit({'Object name':'Player','Tag':'player','Position X':100,'Position Y':365,'Width':42,'Height':48,'Body type':'dynamic'});
  await add('Rectangle');await edit({'Object name':'Ground','Tag':'ground','Position X':400,'Position Y':500,'Width':800,'Height':64,'Body type':'static'});
@@ -75,6 +94,7 @@ try{
  await rule('Walk','keyHeld',{Key:'RIGHT'},[['velocityX',{Target:'player',Value:260}]]);
  await rule('Stop','keyUp',{Key:'RIGHT'},[['velocityX',{Target:'player',Value:0}]]);
  await rule('Jump','keyDown',{Key:'SPACE'},[['jump',{Target:'player',Value:450}]],{type:'grounded',fields:{Target:'player'}});
+ await rule('Play uploaded sound','keyDown',{Key:'P'},[['playSound',{Sound:{label:'tone.wav'},Volume:1}]]);
  await rule('Pick up coin','overlap',{'First object':'player','Other object':'coin'},[['addVariable',{Variable:'Score',Value:1}],['destroy',{Target:'$other'}]]);
  await rule('Enemy contact','overlap',{'First object':'player','Other object':'enemy'},[['changeScene',{'Destination scene':end}]]);
  phase('Play using the keyboard, collect individual coins, and transition');await button('Play').click();await actualGameTest(page);await button('Stop').click();
@@ -87,8 +107,8 @@ try{
  const popupPromise=page.waitForEvent('popup');await page.getByRole('link',{name:'Open game'}).click();const publicPage=await popupPromise;await publicPage.waitForLoadState('domcontentloaded');await publicPage.getByRole('heading',{name:'Acceptance world'}).waitFor();
  assert.match(await publicPage.locator('meta[property="og:image"]').getAttribute('content'),/\/(?:og-image\.png|art\/cover-platformer\.png)$/);assert.equal(await publicPage.getByRole('link',{name:'Make your own'}).getAttribute('href'),'/templates');
  await observePhaser(publicPage);await publicPage.reload();await publicPage.getByRole('heading',{name:'Acceptance world'}).waitFor();await publicPage.frameLocator('iframe[title="Play Acceptance world"]').locator('canvas').waitFor();const gameFrame=publicPage.frames().find(frame=>frame.url().includes('/play/')&&frame.url().endsWith('/game'));assert.ok(gameFrame,'published game iframe loaded: '+JSON.stringify(publicPage.frames().map(frame=>frame.url())));
- await gameFrame.locator('canvas').waitFor();await gameFrame.locator('canvas').click();
- const framedGame={waitForFunction:(...args)=>gameFrame.waitForFunction(...args),evaluate:(...args)=>gameFrame.evaluate(...args),keyboard:publicPage.keyboard};
+ await gameFrame.locator('canvas').waitFor();
+ const framedGame={waitForFunction:(...args)=>gameFrame.waitForFunction(...args),evaluate:(...args)=>gameFrame.evaluate(...args),locator:(...args)=>gameFrame.locator(...args),keyboard:publicPage.keyboard};
  await actualGameTest(framedGame);await publicPage.close();
  await page.getByRole('button',{name:'Unpublish',exact:true}).click();await activeDialog().getByRole('button',{name:'Unpublish',exact:true}).click();
  await page.getByRole('button',{name:'Back to workspace'}).click();await page.waitForURL('**/projects');await page.locator('.gf-published-badge').waitFor({state:'detached'});await page.getByRole('link',{name:'Acceptance world'}).click();await page.waitForURL('**/editor/*');await page.getByRole('tab',{name:'Assets',exact:true}).waitFor();
