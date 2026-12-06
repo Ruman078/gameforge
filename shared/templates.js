@@ -72,18 +72,157 @@ export function populateTemplate(project, template, factory) {
     bind('Distance display','DISTANCE  {Score}',145,54);
   }
   if (template==='top-down') {
-    scene.backdrop='vale';scene.width=1600*sx;scene.height=900*sy;
-    const end=endScene('Beacon Awakened','All three lanterns shine. Press Space to explore again.','vale');
-    project.variables={Score:0};
-    sprite('Willow scout','hero','player',255,524,40,56,{type:'dynamic',worldBounds:true,gravity:false});
-    for(const [i,x,y] of [[1,390,524],[2,601,336],[3,1006,474]])sprite('Lost lantern '+i,'lantern','lantern',x,y,38,43,'sensor');
-    for(const [i,x,y,w,h] of [[1,510,441,76,44],[2,893,607,118,62],[3,1197,349,86,54],[4,364,670,78,45]])sprite('Mossy boulder '+i,'boulder','wall',x,y,w,h,'static');
-    for(const [i,x,y,w,h] of [[1,752,249,62,496],[2,752,727,62,353]])object(scene,'Riverbank '+i,'rectangle',x,y,w,h,{visible:false,body:'static',tag:'wall'});
-    sprite('Willow beacon','beacon','beacon',1311,397,68,88,'sensor');
-    move('X','LEFT','RIGHT',285*sx);move('Y','UP','DOWN',285*sy);
-    event(scene,'Follow the scout',{type:'start'},[{type:'follow',target:'player'}]);
-    event(scene,'Recover lantern',{type:'overlap',a:'player',b:'lantern'},[{type:'addVariable',variable:'Score',value:1},{type:'destroy',target:'$other'}]);
-    event(scene,'Light the beacon',{type:'overlap',a:'player',b:'beacon'},[{type:'changeScene',sceneId:end.id}],[{type:'variableGreater',variable:'Score',value:2}]);
-    bind('Lantern count','LANTERNS  {Score} / 3',164,54,22);
+    const level1=scene;
+    const level2=createScene('Misty Bend',{backdrop:'vale',background:'#1b2c31',width:1600*sx,height:900*sy,gravity:0});
+    const level3=createScene('Shadowed Weir',{backdrop:'vale',background:'#1d1930',width:1600*sx,height:900*sy,gravity:0});
+    project.scenes.push(level2,level3);
+    const victory=endScene('Beacon Awakened','All three stages cleared. Press Space to explore again.','vale');
+    const defeat=endScene('Lanterns Dimmed','Reached Stage {Level} · Press Space to restart','vale');
+    for(const act of defeat.events.at(-1)?.actions||[]) if(act.type==='setVariable' && act.variable==='Level') act.value=1;
+    for(const end of [victory,defeat]){
+      end.events.at(-1).actions=[
+        {type:'setVariable',variable:'Score',value:0},
+        {type:'setVariable',variable:'Health',value:3},
+        {type:'setVariable',variable:'Level',value:1},
+        {type:'changeScene',sceneId:level1.id}
+      ];
+    }
+    project.variables={Score:0,Health:3,Level:1};
+
+    const buildValeLevel=({s,targetCount,scoutSpeed,nextScene,nextLevel,boulders,lanterns,enemies,hintText,shadeColor,shadeOpacity})=>{
+      s.backdrop='vale';
+      s.width=1600*sx;
+      s.height=900*sy;
+      if(shadeColor && shadeOpacity>0){
+        object(s,'Atmosphere tint','rectangle',800,450,1600,900,{color:shadeColor,opacity:shadeOpacity,zIndex:-100});
+      }
+      const addSprite=(name,texture,tag,x,y,w,h,body='none',props={})=>
+        object(s,name,'sprite',x,y,w,h,{texture,tag,body,...props});
+
+      // Aligned riverbanks leave a 130px bridge opening (y: 460..590) matching the vale.png wooden bridge
+      addWall(s,'Riverbank North',755,230,64,460);
+      addWall(s,'Riverbank South',755,745,64,310);
+      addWall(s,'Forest North',800,42,1600,84);
+      addWall(s,'Forest South',800,858,1600,84);
+
+      for(let i=0;i<boulders.length;i++){
+        const [bx,by,bw,bh]=boulders[i];
+        addSprite('Mossy boulder '+(i+1),'boulder','wall',bx,by,bw,bh,'static');
+      }
+      for(let i=0;i<lanterns.length;i++){
+        const [lx,ly]=lanterns[i];
+        addSprite('Lost lantern '+(i+1),'lantern','lantern',lx,ly,38,43,'sensor');
+      }
+      addSprite('Willow beacon','beacon','beacon',1340,390,68,88,'sensor');
+      object(s,'Beacon aura','emitter',1340,375,72,72,{
+        particles:{rate:8,lifetime:1400,speed:26,direction:-90,spread:120,gravity:-10,tint:'#85f2cc',scale:0.9,opacity:0.75,areaWidth:44,areaHeight:40,maxParticles:18,playing:true}
+      });
+
+      addSprite('Willow scout','hero','player',255,524,40,56,{type:'dynamic',worldBounds:true,gravity:false});
+      for(const enemy of enemies){
+        addSprite(enemy.name,enemy.texture||'slime','enemy',enemy.x,enemy.y,enemy.w||48,enemy.h||34,
+          {type:'dynamic',gravity:false,bounce:1,worldBounds:true},
+          {velocityX:(enemy.vx||0)*sx,velocityY:(enemy.vy||0)*sy});
+      }
+
+      // WASD + Arrow keys movement
+      event(s,'Stop horizontal movement',{type:'frame'},[action('velocityX','player',0)]);
+      event(s,'Stop vertical movement',{type:'frame'},[action('velocityY','player',0)]);
+      for(const [keys,axis,sign] of [
+        [['LEFT','A'],'velocityX',-1],
+        [['RIGHT','D'],'velocityX',1],
+        [['UP','W'],'velocityY',-1],
+        [['DOWN','S'],'velocityY',1]
+      ]){
+        for(const key of keys){
+          event(s,'Move '+key.toLowerCase(),{type:'keyHeld',key},[action(axis,'player',sign*scoutSpeed)]);
+        }
+      }
+
+      event(s,'Follow the scout',{type:'start'},[{type:'follow',target:'player'}]);
+      event(s,'Recover lantern',{type:'overlap',a:'player',b:'lantern'},[
+        {type:'addVariable',variable:'Score',value:1},
+        {type:'destroy',target:'$other'}
+      ]);
+      const goalPrompt=object(s,'Objective hint','text',640,676,680,40,{text:hintText,fontSize:18*sy,color:'#d8f3e8',fixedToCamera:true});
+      event(s,'Beacon needs lanterns',{type:'overlap',a:'player',b:'beacon'},[
+        {type:'setText',target:goalPrompt.id,text:'Gather all '+targetCount+' lanterns first! ('+targetCount+' needed)'}
+      ],[{type:'variableLess',variable:'Score',value:targetCount}]);
+
+      const advanceActions=nextLevel
+        ? [{type:'setVariable',variable:'Score',value:0},{type:'setVariable',variable:'Level',value:nextLevel},{type:'changeScene',sceneId:nextScene.id}]
+        : [{type:'changeScene',sceneId:nextScene.id}];
+      event(s,'Light the beacon',{type:'overlap',a:'player',b:'beacon'},advanceActions,[{type:'variableGreater',variable:'Score',value:targetCount-1}]);
+
+      event(s,'Enemy strike',{type:'overlap',a:'player',b:'enemy'},[
+        {type:'addVariable',variable:'Health',value:-1},
+        {type:'cameraShake',duration:180,intensity:0.008},
+        {type:'setPosition',target:'player',x:255*sx,y:524*sy}
+      ]);
+      event(s,'Out of lanterns (defeat)',{type:'frame'},[{type:'changeScene',sceneId:defeat.id}],[{type:'variableLess',variable:'Health',value:1}]);
+
+      object(s,'Stage display','text',108,52,180,44,{text:'STAGE  {Level} / 3',fontSize:20*sy,color:'#a7f3d0',fixedToCamera:true});
+      object(s,'Lantern count','text',640,52,280,44,{text:'LANTERNS  {Score} / '+targetCount,fontSize:22*sy,color:'#fff3d5',fixedToCamera:true});
+      object(s,'Health display','text',1170,52,160,44,{text:'HP  {Health}',fontSize:20*sy,color:'#fda4af',fixedToCamera:true});
+    };
+
+    function addWall(targetScene,name,x,y,w,h){
+      object(targetScene,name,'rectangle',x,y,w,h,{visible:false,body:'static',tag:'wall'});
+    }
+
+    // Stage 1: Willow Crossing (introduces bridge crossing + 1 slow east-bank patroller)
+    buildValeLevel({
+      s:level1,
+      targetCount:3,
+      nextLevel:2,
+      nextScene:level2,
+      scoutSpeed:285*sx,
+      hintText:'Stage 1 · Cross the bridge, avoid Bramble slime, light the shrine',
+      boulders:[[505,405,76,44],[920,655,110,58],[1195,270,86,54],[360,700,78,45]],
+      lanterns:[[390,524],[565,285],[1055,524]],
+      enemies:[
+        {name:'East bank slime',texture:'slime',x:1090,y:585,vx:0,vy:150}
+      ]
+    });
+
+    // Stage 2: Misty Bend (4 lanterns + 3 faster patrols guarding glade & bridge)
+    buildValeLevel({
+      s:level2,
+      targetCount:4,
+      nextLevel:3,
+      nextScene:level3,
+      scoutSpeed:300*sx,
+      shadeColor:'#102a30',
+      shadeOpacity:0.22,
+      hintText:'Stage 2 · Misty Bend — 4 lanterns, faster patrols guarding the bridge',
+      boulders:[[485,375,82,48],[475,650,92,52],[960,365,86,50],[975,650,98,54],[1225,575,84,48]],
+      lanterns:[[385,295],[585,524],[1060,260],[1120,695]],
+      enemies:[
+        {name:'West prowler',texture:'slime',x:340,y:235,vx:190,vy:0},
+        {name:'Bridge sentinel',texture:'slime',x:860,y:524,vx:0,vy:205},
+        {name:'Mist wisp',texture:'drone',x:1120,y:310,w:46,h:38,vx:210,vy:130}
+      ]
+    });
+
+    // Stage 3: Shadowed Weir (5 lanterns + 5 fast slimes & diagonal drones)
+    buildValeLevel({
+      s:level3,
+      targetCount:5,
+      nextLevel:null,
+      nextScene:victory,
+      scoutSpeed:315*sx,
+      shadeColor:'#1a1233',
+      shadeOpacity:0.32,
+      hintText:'Stage 3 · Shadowed Weir — Gather all 5 lanterns to awaken the Vale',
+      boulders:[[420,395,84,48],[535,645,94,54],[960,335,88,50],[975,630,96,54],[1165,450,86,48],[1340,615,82,46]],
+      lanterns:[[355,265],[590,220],[560,745],[1045,250],[1210,730]],
+      enemies:[
+        {name:'West stalker',texture:'slime',x:645,y:524,vx:0,vy:245},
+        {name:'West wisp',texture:'drone',x:320,y:225,w:46,h:38,vx:230,vy:150},
+        {name:'Bridge keeper',texture:'slime',x:855,y:524,vx:0,vy:260},
+        {name:'Shrine guard',texture:'slime',x:1260,y:260,vx:270,vy:0},
+        {name:'Shadow wisp',texture:'drone',x:1120,y:710,w:46,h:38,vx:280,vy:-175}
+      ]
+    });
   }
 }

@@ -73,16 +73,19 @@ function driveDemo(runtime, template, state, dt) {
     const target = snap.entities.find(e => e.tag === 'lantern') || snap.entities.find(e => e.tag === 'beacon');
     if (target) {
       const dx = target.x - player.x;
-      const dy = target.y - player.y;
-      const crossRiver = player.x < 710 && target.x > 780;
-      const goalY = crossRiver ? 515 : target.y;
+      const crossRiver = (player.x < 710 && target.x > 790) || (player.x > 790 && target.x < 710);
+      let goalY = crossRiver ? 525 : target.y;
+      const nearbyEnemy = snap.entities.find(e => e.tag === 'enemy' && Math.hypot(e.x - player.x, e.y - player.y) < 120);
+      if (nearbyEnemy) {
+        goalY = player.y < nearbyEnemy.y ? Math.max(130, player.y - 90) : Math.min(760, player.y + 90);
+      }
       const effDy = goalY - player.y;
       runtime.setInput('RIGHT', dx > 16);
       runtime.setInput('LEFT', dx < -16);
       runtime.setInput('DOWN', effDy > 16);
       runtime.setInput('UP', effDy < -16);
     }
-    if (state.timer > 16) {
+    if (state.timer > 18) {
       state.timer = 0;
       runtime.restartBoot();
     }

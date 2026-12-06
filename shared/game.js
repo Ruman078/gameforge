@@ -12,7 +12,7 @@ export const templates = [
   {id:'platformer', name:'Mosslight Hollow', gameType:'Platformer', description:'Run, jump and collect coins in a mountain forest.'},
   {id:'arcade', name:'Orbit Breaker', gameType:'Arcade', description:'Pilot a starfighter through an incoming drone wave.'},
   {id:'runner', name:'Ember Run', gameType:'Endless runner', description:'Leap over desert cacti as the pace builds.'},
-  {id:'top-down', name:'Lantern Vale', gameType:'Top-down', description:'Gather three lanterns and light the river shrine.'},
+  {id:'top-down', name:'Lantern Vale', gameType:'Top-down', description:'Brave three escalating valley stages, dodge patrolling foes, and light the shrine.'},
   {id:'empty', name:'Empty 2D', gameType:'Empty', description:'Start with one empty scene.'},
 ];
 export const uid = () => globalThis.crypto.randomUUID();
