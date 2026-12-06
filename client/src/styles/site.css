@@ -1690,6 +1690,9 @@ a {
     padding-inline: 12px;
     gap: 10px;
   }
+  .gf-app-header .workspace-tag {
+    display: none;
+  }
   .gf-logo {
     font-size: 15.5px;
     gap: 5px;
