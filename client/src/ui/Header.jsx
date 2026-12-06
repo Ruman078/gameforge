@@ -60,6 +60,7 @@ export default function Header({ user }) {
               to={url}
               onClick={e => handleNavClick(url, e)}
               className={isActive ? 'active' : ''}
+              aria-current={isActive ? (url.includes('#') ? 'location' : 'page') : undefined}
             >
               {name}
             </Link>
@@ -82,7 +83,8 @@ export default function Header({ user }) {
           <button
             type="button"
             className="gf-icon mobile-menu"
-            aria-label="Toggle navigation"
+            aria-label={open ? 'Close navigation menu' : 'Open navigation menu'}
+            title={open ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={open}
             onClick={() => setOpen(v => !v)}
           >

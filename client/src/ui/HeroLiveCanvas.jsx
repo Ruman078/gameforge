@@ -146,6 +146,9 @@ export default function HeroLiveCanvas({ item, reducedMotion }) {
         const Phaser = await loadPhaser();
         if (cancelled || !hostRef.current) return;
         const project = createProject({ template: item.key });
+        for (const s of project.scenes || []) {
+          s.objects = (s.objects || []).filter(o => o.type !== 'text');
+        }
         const urls = mediaMap(project, {});
         if (urls['texture:hollow']) urls['texture:hollow'] = '/art/hollow.webp';
         if (urls['texture:orbit']) urls['texture:orbit'] = '/art/orbit-sky.webp';
@@ -241,7 +244,7 @@ export default function HeroLiveCanvas({ item, reducedMotion }) {
           src={item.image}
           alt={`${item.title} live gameplay scene`}
           width={960}
-          height={600}
+          height={540}
           fetchpriority="high"
           loading="eager"
           decoding="async"

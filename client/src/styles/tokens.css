@@ -88,7 +88,7 @@
   --gf-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
 
   /* Layout */
-  --gf-container: 1200px;
+  --gf-container: 1280px;
   --gf-gutter: clamp(16px, 3vw, 32px);
 
   color-scheme: dark;
@@ -129,4 +129,10 @@
   --gf-border-strong: #b6b1c2;
   --gf-accent-text: #ffffff;
   --gf-accent-contrast: #000000;
+}
+
+@media (min-width: 1440px) {
+  :root {
+    --gf-text-h1: clamp(68px, 5.4vw, 78px);
+  }
 }

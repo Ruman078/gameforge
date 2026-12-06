@@ -79,7 +79,7 @@ export function Footer() {
         <div>
           <h3>Resources</h3>
           <Link to="/guide">Documentation</Link>
-          <Link to="/guide#shortcuts">Shortcuts</Link>
+          <Link to="/about">About</Link>
           <Link to="/about#privacy">Privacy</Link>
           <Link to="/about#credits">Credits</Link>
         </div>
