@@ -246,9 +246,25 @@ a {
 }
 
 .gf-button.danger {
-  color: #ffd5da;
-  background: #49242e;
-  border-color: #853e4b;
+  color: #ffe0e4;
+  background: #5c212c;
+  border-color: #9e3d4f;
+}
+
+.gf-button.danger:hover:not(:disabled) {
+  background: #782937;
+  border-color: #c94c62;
+  color: #ffffff;
+}
+
+[data-theme='light'] .gf-button.danger {
+  color: #ffffff;
+  background: #b92b3f;
+  border-color: #8f1d2d;
+}
+
+[data-theme='light'] .gf-button.danger:hover:not(:disabled) {
+  background: #9c1f31;
 }
 
 .gf-button:active:not(:disabled),
