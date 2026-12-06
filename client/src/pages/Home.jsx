@@ -12,8 +12,7 @@ import {
   EventsDeepDiveSection,
   FaqSection,
   FeaturesBentoSection,
-  HowItWorksSection,
-  MadeWithGallerySection
+  HowItWorksSection
 } from '../ui/LandingSections.jsx';
 
 const Preview = lazy(() => import('../engine/Preview.jsx'));
@@ -193,16 +192,16 @@ export default function Home({ user }) {
         <Reveal><EventsDeepDiveSection reducedMotion={reduce} /></Reveal>
         <FeaturesBentoSection />
 
-        <section className="template-section gf-template-section" id="templates">
+        <section className="template-section gf-template-section" id="templates" aria-labelledby="templates-heading">
           <Reveal className="section-bar">
             <div>
-              <div className="section-kicker"><span />Start somewhere</div>
-              <h2>Pick a world to make yours<span>.</span></h2>
-              <p>Each starter opens as a real, editable GameForge project.</p>
+              <div className="section-kicker"><span />Playable starters</div>
+              <h2 id="templates-heading">Start from a world<span>.</span></h2>
+              <p>Four complete starter games built strictly with GameForge scenes, events, and assets — play right away or open in the editor.</p>
             </div>
             <Link className="text-action" to="/templates">Browse all templates<ChevronRight size={14} /></Link>
           </Reveal>
-          <div className="template-grid">
+          <div className="template-grid template-grid-featured">
             {templates.map((item, index) => (
               <Reveal key={item.key} className="template-reveal" staggerMs={index * 70}>
                 <TemplateCard item={item} onPlay={t => launchTemplate(t, true)} />
@@ -212,7 +211,6 @@ export default function Home({ user }) {
         </section>
 
         <HowItWorksSection />
-        <MadeWithGallerySection onPlay={item => launchTemplate(item, true)} />
         <FaqSection />
 
         <Reveal as="section" className="closing-banner">
