@@ -140,7 +140,14 @@ export default function Inspector({ doc, scene, selected, store, art, assetUrls,
               <div className="gf-pair">{num('Position X', 'x')}{num('Position Y', 'y')}</div>
               <div className="gf-pair">{num('Width', 'width', 1, 16384)}{num('Height', 'height', 1, 16384)}</div>
               <div className="gf-pair">{num('Rotation °', 'rotation')}{num('Scale X', 'scaleX', 0.01, 100)}</div>
-              <div className="gf-pair">{num('Scale Y', 'scaleY', 0.01, 100)}<Field label="Reset"><button type="button" onClick={() => patch({ rotation: 0, scaleX: 1, scaleY: 1 })}><RotateCcw size={13} />Transform</button></Field></div>
+              <div className="gf-pair gf-pair-align-end">
+                {num('Scale Y', 'scaleY', 0.01, 100)}
+                <Field label="Transform">
+                  <button type="button" title="Reset transform" aria-label="Reset transform" onClick={() => patch({ rotation: 0, scaleX: 1, scaleY: 1 })}>
+                    <RotateCcw size={13} />Reset
+                  </button>
+                </Field>
+              </div>
             </Section>
             {o.type === 'hud' && o.hud && <Section title="HUD & UI" icon={LayoutTemplate}><HudInspector o={o} doc={doc} scene={scene} patch={patch} art={art} /></Section>}
             {o.type === 'emitter' && <ParticleFields object={o} doc={doc} patch={patch} art={art} />}

@@ -688,11 +688,67 @@
 .blank-art {
   display: grid;
   height: 100%;
+  width: 100%;
   place-items: center;
-  color: var(--gf-accent-text);
-  background-color: var(--gf-surface-raised);
-  background-image: radial-gradient(var(--gf-border-strong) 1px, transparent 1px);
+  padding: var(--gf-space-3);
+  color: var(--gf-text-muted);
+  background-color: var(--gf-surface-sunken);
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.blank-art.is-compact {
+  padding: 6px;
   background-size: 12px 12px;
+}
+
+.blank-art-frame {
+  position: relative;
+  width: 78%;
+  height: 76%;
+  border: 1px dashed var(--gf-border-strong);
+  border-radius: var(--gf-radius-xs);
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--gf-surface) 45%, transparent);
+}
+
+.blank-art-crosshair {
+  position: relative;
+  width: 24px;
+  height: 24px;
+}
+
+.blank-art-crosshair::before,
+.blank-art-crosshair::after {
+  content: '';
+  position: absolute;
+  background: color-mix(in srgb, var(--gf-accent) 65%, transparent);
+}
+
+.blank-art-crosshair::before {
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+
+.blank-art-crosshair::after {
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+
+.blank-art-frame small {
+  position: absolute;
+  bottom: 6px;
+  right: 8px;
+  font-family: var(--gf-font-mono);
+  font-size: 12px;
+  color: var(--gf-text-subtle);
 }
 
 .workspace-tag,
@@ -768,8 +824,27 @@
 
 .project-data small,
 .project-data p {
-  color: var(--gf-text-muted);
   font-size: var(--gf-text-sm);
+  line-height: 1.45;
+}
+
+.project-data small {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--gf-text);
+  font-weight: 550;
+}
+
+.project-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gf-accent);
+}
+
+.project-data p {
+  color: var(--gf-text-muted);
 }
 
 .project-data h3 {
@@ -808,6 +883,10 @@
 
 .project-menu button:hover {
   background: var(--gf-deep);
+}
+
+.project-menu button.is-danger {
+  color: var(--gf-danger);
 }
 
 .project-cards.list {

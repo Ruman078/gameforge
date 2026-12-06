@@ -28,8 +28,15 @@ export function Feedback({ error }) {
   return error ? <div className="gf-error" role="alert">{String(error.message || error)}</div> : null;
 }
 
-export function BlankArt() {
-  return <div className="blank-art"><Layers3 size={34} /></div>;
+export function BlankArt({ width = 1280, height = 720, compact = false }) {
+  return (
+    <div className={'blank-art' + (compact ? ' is-compact' : '')} aria-hidden="true">
+      <div className="blank-art-frame">
+        <span className="blank-art-crosshair" />
+        {!compact && <small>{width} × {height} · Canvas</small>}
+      </div>
+    </div>
+  );
 }
 
 export function CustomSelect({ label, value, options, onChange, helper, id }) {
