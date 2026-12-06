@@ -6,8 +6,20 @@ import {api} from '../lib/api.js';
 import {Loading} from '../ui/Common.jsx';
 import {applyTheme} from '../lib/theme.js';
 import {useReducedMotion} from '../lib/motion.js';
-const Auth=lazy(()=>import('../pages/Auth.jsx')),Dashboard=lazy(()=>import('../pages/Dashboard.jsx')),Library=lazy(()=>import('../pages/Library.jsx')),Guide=lazy(()=>import('../pages/Guide.jsx')),Settings=lazy(()=>import('../pages/Settings.jsx')),EditorRoute=lazy(()=>import('./EditorRoute.jsx'));
-function Scroll(){const {pathname,hash}=useLocation();useEffect(()=>{if(!hash){window.scrollTo(0,0);return;}let timer=setInterval(()=>{const el=document.getElementById(decodeURIComponent(hash.slice(1)));if(el){el.scrollIntoView();clearInterval(timer);}},40);const stop=setTimeout(()=>clearInterval(timer),2000);return()=>{clearInterval(timer);clearTimeout(stop);};},[pathname,hash]);return null;}
+const LazyAuth=lazy(()=>import('../pages/Auth.jsx')),LazyDashboard=lazy(()=>import('../pages/Dashboard.jsx')),LazyLibrary=lazy(()=>import('../pages/Library.jsx')),LazyGuide=lazy(()=>import('../pages/Guide.jsx')),LazySettings=lazy(()=>import('../pages/Settings.jsx')),LazyEditorRoute=lazy(()=>import('./EditorRoute.jsx'));
+const ROUTE_TITLES={
+  '/':'GameForge — Build & Export 2D Browser Games Visually',
+  '/welcome':'GameForge — Build & Export 2D Browser Games Visually',
+  '/templates':'Starter Templates — GameForge',
+  '/guide':'Documentation — GameForge',
+  '/about':'About — GameForge',
+  '/signin':'Sign in — GameForge',
+  '/signup':'Create account — GameForge',
+  '/projects':'Project library — GameForge',
+  '/projects/new':'New project — GameForge',
+  '/settings':'Account settings — GameForge'
+};
+function Scroll(){const {pathname,hash}=useLocation();useEffect(()=>{if(typeof document!=='undefined'){document.title=ROUTE_TITLES[pathname]||(pathname.startsWith('/editor')?'Editor — GameForge':'GameForge');}if(!hash){window.scrollTo(0,0);return;}let timer=setInterval(()=>{const el=document.getElementById(decodeURIComponent(hash.slice(1)));if(el){el.scrollIntoView();clearInterval(timer);}},40);const stop=setTimeout(()=>clearInterval(timer),2000);return()=>{clearInterval(timer);clearTimeout(stop);};},[pathname,hash]);return null;}
 function MouseGlow({enabled}){
  const ref=useRef(null),reduce=useReducedMotion(),[finePointer,setFinePointer]=useState(false);
  useEffect(()=>{if(typeof window!=='undefined'&&window.matchMedia)setFinePointer(window.matchMedia('(pointer:fine)').matches);},[]);
@@ -23,8 +35,14 @@ function MouseGlow({enabled}){
  return enabled&&!reduce&&finePointer?<div ref={ref} className="gf-mouse-glow" aria-hidden="true"/>:null;
 }
 function Protected({ready,user,children}){const loc=useLocation();return !ready?<Loading>Restoring session…</Loading>:user?children:<Navigate to="/signin" replace state={{from:loc.pathname}}/>;}
-export function AppShell(){
+export function AppShell({prerendered={}}){
  const [user,setUser]=useState(api.user),[ready,setReady]=useState(false),nav=useNavigate(),draft=useRef(null),location=useLocation(),reduce=useReducedMotion(),firstPath=useRef(location.pathname),[navigated,setNavigated]=useState(false);
+ const Auth=prerendered.Auth||LazyAuth;
+ const Dashboard=prerendered.Dashboard||LazyDashboard;
+ const Library=prerendered.Library||LazyLibrary;
+ const Guide=prerendered.Guide||LazyGuide;
+ const Settings=prerendered.Settings||LazySettings;
+ const EditorRoute=prerendered.EditorRoute||LazyEditorRoute;
  useEffect(()=>{if(location.pathname!==firstPath.current)setNavigated(true);},[location.pathname]);
  useEffect(()=>{const off=api.subscribe(setUser);api.restore().catch(()=>{}).finally(()=>setReady(true));return off;},[]);
  useEffect(()=>{let active=true;if(user)api.getPrefs().then(p=>{if(active)applyTheme(p);}).catch(()=>{});else applyTheme();return()=>{active=false;};},[user?.id]);
@@ -36,4 +54,4 @@ export function AppShell(){
  const noGlowPath=editorPath||location.pathname.startsWith('/projects')||location.pathname.startsWith('/settings');
  return <><Scroll/><Suspense fallback={<Loading/>}>{editorPath||reduce||!navigated?routeTree:<div key={location.pathname} className="gf-route-transition gf-route-enter">{routeTree}</div>}</Suspense><MouseGlow enabled={!noGlowPath}/></>;
 }
-export default function App(){return <BrowserRouter><AppShell/></BrowserRouter>;}
+export default function App({prerendered}){return <BrowserRouter future={{v7_startTransition:true,v7_relativeSplatPath:true}}><AppShell prerendered={prerendered}/></BrowserRouter>;}

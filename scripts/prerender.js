@@ -3,12 +3,92 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 
+const ORIGIN = 'https://gameforge-rust.vercel.app';
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const clientDir = path.join(rootDir, 'client');
 const distDir = path.join(clientDir, 'dist');
 const indexPath = path.join(distDir, 'index.html');
-
 const template = fs.readFileSync(indexPath, 'utf8');
+
+const PRERENDER_ROUTES = [
+  {
+    route: '/',
+    file: 'index.html',
+    tag: 'home',
+    expectText: 'Build a world.',
+    title: 'GameForge — Build & Export 2D Browser Games Visually',
+    description:
+      'Create, playtest, and export original 2D games directly in your browser. Scene editor, visual event logic, tilemaps, sprite animation, JS scripts, and single-file HTML5 export.'
+  },
+  {
+    route: '/templates',
+    file: 'templates.html',
+    tag: 'templates',
+    expectText: 'Starter templates',
+    title: 'Starter Templates — GameForge',
+    description:
+      'Browse playable 2D starter games built with GameForge—platformer, arcade shooter, endless runner, and top-down adventure. Open any world in the visual editor.'
+  },
+  {
+    route: '/guide',
+    file: 'guide.html',
+    tag: 'guide',
+    expectText: 'Documentation',
+    title: 'Documentation — GameForge',
+    description:
+      'Engine manual for GameForge: scene layout, Arcade and Matter physics, tilemap painting, visual event sheets, live playtesting, saving, and standalone HTML5 export.'
+  },
+  {
+    route: '/about',
+    file: 'about.html',
+    tag: 'about',
+    expectText: 'Imagine. Build. Play',
+    title: 'About GameForge — Browser 2D Game Studio',
+    description:
+      'About GameForge, how project privacy works for guest and signed-in creators, team credits, and links to the open source repository.'
+  },
+  {
+    route: '/signin',
+    file: 'signin.html',
+    tag: 'signin',
+    expectText: 'Sign in',
+    title: 'Sign in — GameForge',
+    description:
+      'Sign in to your GameForge account to open saved 2D game projects, version history, and uploaded sprites or audio across sessions.'
+  },
+  {
+    route: '/signup',
+    file: 'signup.html',
+    tag: 'signup',
+    expectText: 'Create account',
+    title: 'Create account — GameForge',
+    description:
+      'Create a free GameForge account to save 2D game projects, custom artwork, sound clips, and snapshots in your workspace library.'
+  }
+];
+
+function escapeAttr(str) {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function applyHeadMeta(baseHtml, { route, title, description }) {
+  const canonical = `${ORIGIN}${route === '/' ? '/' : route}`;
+  const safeTitle = escapeAttr(title);
+  const safeDesc = escapeAttr(description);
+  return baseHtml
+    .replace(/<title>.*?<\/title>/, `<title>${safeTitle}</title>`)
+    .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${safeDesc}">`)
+    .replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${canonical}">`)
+    .replace(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${safeTitle}">`)
+    .replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${safeDesc}">`)
+    .replace(/<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="${canonical}">`)
+    .replace(/<meta name="twitter:title" content="[^"]*">/, `<meta name="twitter:title" content="${safeTitle}">`)
+    .replace(/<meta name="twitter:description" content="[^"]*">/, `<meta name="twitter:description" content="${safeDesc}">`);
+}
 
 const vite = await createServer({
   root: clientDir,
@@ -18,34 +98,29 @@ const vite = await createServer({
 });
 
 try {
-  const { renderHome, renderNotFound } = await vite.ssrLoadModule('/src/entry-prerender.jsx');
+  const { renderRoute, renderNotFound } = await vite.ssrLoadModule('/src/entry-prerender.jsx');
 
-  const homeHtml = renderHome();
-  if (!homeHtml || !homeHtml.includes('Build a world.')) {
-    throw new Error('Prerender check failed: Home output missing hero headline');
+  for (const spec of PRERENDER_ROUTES) {
+    const html = renderRoute(spec.route);
+    if (!html || !html.includes(spec.expectText)) {
+      throw new Error(`Prerender check failed on ${spec.route}: missing "${spec.expectText}"`);
+    }
+    const pageHtml = applyHeadMeta(template, spec).replace(
+      '<div id="root"><!--app-html--></div>',
+      `<div id="root" data-prerendered="${spec.tag}">${html}</div>`
+    );
+    fs.writeFileSync(path.join(distDir, spec.file), pageHtml, 'utf8');
+    console.log(`Prerendered dist/${spec.file} (${Math.round(Buffer.byteLength(pageHtml) / 1024)} KB)`);
   }
 
-  const finalHome = template.replace(
-    '<div id="root"><!--app-html--></div>',
-    `<div id="root" data-prerendered="home">${homeHtml}</div>`
-  );
-  fs.writeFileSync(indexPath, finalHome, 'utf8');
-
   const notFoundHtml = renderNotFound();
-  const final404 = template
-    .replace(
-      /<title>.*?<\/title>/,
-      '<title>Page not found — GameForge</title>'
-    )
-    .replace(
-      '<div id="root"><!--app-html--></div>',
-      `<div id="root">${notFoundHtml}</div>`
-    );
+  const final404 = applyHeadMeta(template, {
+    route: '/404',
+    title: 'Page not found — GameForge',
+    description: 'The requested GameForge page could not be found.'
+  }).replace('<div id="root"><!--app-html--></div>', `<div id="root">${notFoundHtml}</div>`);
   fs.writeFileSync(path.join(distDir, '404.html'), final404, 'utf8');
-
-  console.log(
-    `Prerendered dist/index.html (${Math.round(Buffer.byteLength(finalHome) / 1024)} KB) and dist/404.html (${Math.round(Buffer.byteLength(final404) / 1024)} KB)`
-  );
+  console.log(`Prerendered dist/404.html (${Math.round(Buffer.byteLength(final404) / 1024)} KB)`);
 } finally {
   await vite.close();
 }

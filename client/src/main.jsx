@@ -3,12 +3,27 @@ import { createRoot, hydrateRoot } from 'react-dom/client';
 import App from './app/App.jsx';
 import './styles/site.css';
 
-const rootEl = document.getElementById('root');
-const path = window.location.pathname;
-const shouldHydrate = rootEl?.dataset.prerendered === 'home' && (path === '/' || path === '/welcome');
+const LOADERS = {
+  templates: async () => ({ Library: (await import('./pages/Library.jsx')).default }),
+  guide: async () => ({ Guide: (await import('./pages/Guide.jsx')).default }),
+  about: async () => ({ Guide: (await import('./pages/Guide.jsx')).default }),
+  signin: async () => ({ Auth: (await import('./pages/Auth.jsx')).default }),
+  signup: async () => ({ Auth: (await import('./pages/Auth.jsx')).default })
+};
 
-if (shouldHydrate) {
-  hydrateRoot(rootEl, <App />);
-} else {
+async function mount() {
+  const rootEl = document.getElementById('root');
+  const tag = rootEl?.dataset.prerendered;
+  const path = window.location.pathname;
+  const routeKey = path === '/' || path === '/welcome' ? 'home' : path.slice(1);
+
+  if (tag && tag === routeKey) {
+    const prerendered = LOADERS[tag] ? await LOADERS[tag]() : undefined;
+    hydrateRoot(rootEl, <App prerendered={prerendered} />);
+    return;
+  }
+
   createRoot(rootEl).render(<App />);
 }
+
+mount();
