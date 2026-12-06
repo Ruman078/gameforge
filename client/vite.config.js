@@ -1,12 +1,19 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
+import { getSiteUrl } from '../scripts/site-url.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, root, '');
   return {
-    plugins: [react()],
+    plugins: [react(), {
+      name: 'gameforge-site-url',
+      transformIndexHtml(html) {
+        const siteUrl = getSiteUrl({ ...process.env, ...env });
+        return html.replaceAll('__SITE_URL__', siteUrl);
+      }
+    }],
     envDir: root,
     optimizeDeps: {
       include: [

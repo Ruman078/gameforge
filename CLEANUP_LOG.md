@@ -17,3 +17,15 @@ Changed files:
 Moved files: none.
 
 Verification: `npm run build` passed; `npm test` passed (24 tests). The build emitted separate HTML files for all configured prerender destinations and `404.html`. Vercel's static 404 fallback is used by leaving unmatched paths without a rewrite.
+
+## Item 2 — Build-time site origin
+
+Changed files:
+
+- `client/index.html` — replaced the production domain in canonical, Open Graph, Twitter, and JSON-LD metadata with a build placeholder.
+- `client/vite.config.js`, `scripts/prerender.js`, `scripts/site-url.js` — resolve the metadata origin from `SITE_URL`, then Vercel-provided production/preview host variables, and finally localhost for local development.
+- `.env.example`, `README.md` — document the public build-time `SITE_URL` setting.
+
+Moved files: none.
+
+Verification: `npm run build` and `npm test` passed (24 tests); a post-build check confirmed no unresolved placeholder or prior production domain remains in the built landing HTML.

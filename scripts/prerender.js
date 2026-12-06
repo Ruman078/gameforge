@@ -2,8 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
+import { getSiteUrl } from './site-url.js';
 
-const ORIGIN = 'https://gameforge-rust.vercel.app';
+const SITE_URL = getSiteUrl();
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const clientDir = path.join(rootDir, 'client');
 const distDir = path.join(clientDir, 'dist');
@@ -156,7 +157,7 @@ function escapeAttr(str) {
 }
 
 function applyHeadMeta(baseHtml, { route, title, description, noindex = false }) {
-  const canonical = `${ORIGIN}${route === '/' ? '/' : route}`;
+  const canonical = `${SITE_URL}${route === '/' ? '/' : route}`;
   const safeTitle = escapeAttr(title);
   const safeDesc = escapeAttr(description);
   return baseHtml
