@@ -48,6 +48,33 @@ const PRERENDER_ROUTES = [
       'About GameForge, how project privacy works for guest and signed-in creators, team credits, and links to the open source repository.'
   },
   {
+    route: '/projects',
+    file: 'projects.html',
+    tag: 'projects',
+    expectText: 'Project library',
+    title: 'Project library — GameForge',
+    description: 'Your GameForge workspace for saved projects and playable starter worlds.',
+    noindex: true
+  },
+  {
+    route: '/projects/new',
+    file: 'projects-new.html',
+    tag: 'projects-new',
+    expectText: 'Project library',
+    title: 'New project — GameForge',
+    description: 'Create a new GameForge project in your private workspace.',
+    noindex: true
+  },
+  {
+    route: '/editor/demo/platformer',
+    file: 'editor-demo.html',
+    tag: 'editor-demo',
+    expectText: 'Opening your scene…',
+    title: 'Editor — GameForge',
+    description: 'Open the GameForge scene editor.',
+    noindex: true
+  },
+  {
     route: '/signin',
     file: 'signin.html',
     tag: 'signin',

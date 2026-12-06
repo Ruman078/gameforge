@@ -83,6 +83,18 @@
       "destination": "/reset-password.html"
     },
     {
+      "source": "/projects/new",
+      "destination": "/projects-new.html"
+    },
+    {
+      "source": "/projects",
+      "destination": "/projects.html"
+    },
+    {
+      "source": "/editor/demo/:template",
+      "destination": "/editor-demo.html"
+    },
+    {
       "source": "/((?!api(?:/|$)|assets/|art/|fonts/|robots\\.txt$|sitemap\\.xml$|manifest\\.webmanifest$|og-image\\.png$|favicon\\.svg$|favicon\\.ico$|apple-touch-icon\\.png$|icon-192\\.png$|icon-512\\.png$|templates\\.html$|guide\\.html$|about\\.html$|signin\\.html$|signup\\.html$|forgot-password\\.html$|reset-password\\.html$|404\\.html$).*)",
       "destination": "/index.html"
     }

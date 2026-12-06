@@ -23,6 +23,39 @@ flowchart LR
 | Domain | Project/scene/object factories and template definitions under `shared`, server document and upload validators |
 | Infrastructure | PostgreSQL repositories, bcrypt/JWT session service, authenticated binary transport, Phaser adapter and ZIP packaging |
 
+## Source map and routing
+
+| Path | Contents |
+| --- | --- |
+| `client/src/app` | Browser router, auth guard, route shell and project/editor route loaders |
+| `client/src/pages` | Landing, template library, dashboard, sign-in, recovery, guide and settings pages |
+| `client/src/editor` | Editor panels, commands, document store, autosave and editor styles |
+| `client/src/engine` | Preview lifecycle, Phaser bridge, event execution, physics adapters, script sandbox and exporters |
+| `client/src/ui` | Shared navigation, controls, template cards and landing sections |
+| `client/src/lib` | HTTP client, catalog, theme, motion and browser utilities |
+| `client/src/styles` | Design tokens and shared/page styles |
+| `shared` | Browser/server project factories, templates, events, motion and engine-independent helpers |
+| `server/src/presentation` | Express routers and HTTP response formatting |
+| `server/src/application` | Auth, project, asset, publish and persistence use cases |
+| `server/src/domain` | Validated project and account rules |
+| `server/src/infrastructure` | PostgreSQL repositories, sessions, email delivery and database setup |
+| `api` | Vercel Node function entry points for the API, public game page, game HTML and sitemap |
+| `scripts` | Setup, development, build/prerender and test orchestration |
+
+The browser routes are declared in `client/src/app/App.jsx`. `/` and `/welcome` render the landing page; `/templates` renders the starter library; `/guide` and `/about` share the guide page; `/signin`, `/signup`, `/forgot-password` and `/reset-password` render the auth/recovery pages. `/projects` and `/projects/new` require a restored session. `/settings` and `/editor/:id` are owner-authenticated. `/editor/demo/:template` opens a guest editor without saving a server project. The page routes are lazy-loaded; the editor's Scripts and Preview modules are further lazy-loaded when their tab or Play mode is opened.
+
+The Express app in `server/src/app.js` mounts `/api` and `/api/v1` routers, public `/play` routes and `/sitemap.xml`. The auth router handles register/login, Google token exchange, refresh/logout, password recovery, account and preferences. The project router handles project CRUD/import, snapshots, publishing, assets and nested scene/object reads and edits. Vercel maps `/api/*`, `/play/:id`, `/play/:id/game` and `/sitemap.xml` to Node functions in `api/`; the public game page and exported game HTML use native Node response APIs there. Static public pages are generated separately and rewired by `vercel.json`.
+
+## State and engine boundary
+
+The shared project document is the portable boundary between the UI, server, preview and export. It contains JSON data and references to binary assets, never live Phaser objects, DOM nodes or editor React state. `client/src/editor/store.js` owns document edits and bounded undo/redo history through Zustand. Selection, active scene, tools, viewport transform and panel layout remain editor state. `client/src/editor/persistence.js` serializes writes and checks the server revision; runtime state is a clone and is discarded when Play stops.
+
+The engine adapter in `client/src/engine` maps document objects and events to Phaser. Preview is imported when Play starts, not with the public pages or editor route shell. The Scripts panel (and its Monaco dependency) is imported only when the Scripts tab opens. Phaser's current package bundle includes its Matter implementation, so Arcade and Matter code are both present in the deferred Phaser chunk once Play starts; the build does not yet split the selected physics implementation into separate chunks. Export packages the standalone runtime and referenced binaries into one HTML document. The editable `.gameforge` archive is a separate project/document format.
+
+## Build and prerender pipeline
+
+`npm run build` invokes the client Vite production build and then `scripts/prerender.js`. Vite emits the browser entry plus asynchronous route, editor, script and preview chunks. The prerender entry in `client/src/entry-prerender.jsx` renders the public landing, templates, guide, about and auth pages into their own HTML files; prerendering adds route-specific title, description, canonical, Open Graph and Twitter metadata. `vercel.json` serves those generated files directly, rewrites public game and API paths to functions, and sends remaining app routes to `index.html` for React Router hydration. `scripts/prerender.js` also emits the sitemap and route metadata used by the public pages.
+
 The editor maintains the active scene, selection, view transform, tool, layout and history separately from the project. A change to authored data creates a bounded history entry. Pan, zoom and play state belong to the session. The pointer-to-world conversion uses the viewport camera transform. Objects have center-based positions and rotation in degrees.
 
 ## Project format

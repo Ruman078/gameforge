@@ -2,6 +2,7 @@ import React from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import App from './app/App.jsx';
 import './styles/site.css';
+import { EditorLoading } from './ui/Common.jsx';
 
 const LOADERS = {
   home: async () => ({ Home: (await import('./pages/Home.jsx')).default }),
@@ -11,14 +12,25 @@ const LOADERS = {
   signin: async () => ({ Auth: (await import('./pages/Auth.jsx')).default }),
   signup: async () => ({ Auth: (await import('./pages/Auth.jsx')).default }),
   'forgot-password': async () => ({ ForgotPassword: (await import('./pages/PasswordRecovery.jsx')).ForgotPasswordPage }),
-  'reset-password': async () => ({ ResetPassword: (await import('./pages/PasswordRecovery.jsx')).ResetPasswordPage })
+  'reset-password': async () => ({ ResetPassword: (await import('./pages/PasswordRecovery.jsx')).ResetPasswordPage }),
+  projects: async () => ({ Dashboard: (await import('./pages/Dashboard.jsx')).default }),
+  'projects-new': async () => ({ Dashboard: (await import('./pages/Dashboard.jsx')).default }),
+  'editor-demo': async () => ({ EditorDemo: EditorLoading })
 };
 
 async function mount() {
   const rootEl = document.getElementById('root');
   const tag = rootEl?.dataset.prerendered;
   const path = window.location.pathname;
-  const routeKey = path === '/' || path === '/welcome' ? 'home' : path.slice(1);
+  const routeKey = path === '/' || path === '/welcome'
+    ? 'home'
+    : path === '/projects/new'
+      ? 'projects-new'
+      : path === '/projects'
+        ? 'projects'
+        : path.startsWith('/editor/demo/')
+          ? 'editor-demo'
+          : path.slice(1);
 
   if (tag && tag === routeKey) {
     const prerendered = LOADERS[tag] ? await LOADERS[tag]() : undefined;
