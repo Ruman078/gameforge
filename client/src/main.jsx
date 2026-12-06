@@ -15,7 +15,9 @@ const LOADERS = {
   'reset-password': async () => ({ ResetPassword: (await import('./pages/PasswordRecovery.jsx')).ResetPasswordPage }),
   projects: async () => ({ Dashboard: (await import('./pages/Dashboard.jsx')).default }),
   'projects-new': async () => ({ Dashboard: (await import('./pages/Dashboard.jsx')).default }),
-  'editor-demo': async () => ({ EditorDemo: EditorLoading })
+  'editor-demo': async () => ({ EditorDemo: EditorLoading }),
+  settings: async () => ({}),
+  editor: async () => ({})
 };
 
 async function mount() {
@@ -26,11 +28,15 @@ async function mount() {
     ? 'home'
     : path === '/projects/new'
       ? 'projects-new'
-      : path === '/projects'
+      : path.startsWith('/projects')
         ? 'projects'
-        : path.startsWith('/editor/demo/')
-          ? 'editor-demo'
-          : path.slice(1);
+        : path === '/settings'
+          ? 'settings'
+          : path.startsWith('/editor/demo/')
+            ? 'editor-demo'
+            : path.startsWith('/editor/')
+              ? 'editor'
+              : path.slice(1);
 
   if (tag && tag === routeKey) {
     const prerendered = LOADERS[tag] ? await LOADERS[tag]() : undefined;

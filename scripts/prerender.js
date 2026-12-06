@@ -21,6 +21,14 @@ const PRERENDER_ROUTES = [
       'Create, playtest, and export original 2D games directly in your browser. Scene editor, visual event logic, tilemaps, sprite animation, JS scripts, and single-file HTML5 export.'
   },
   {
+    route: '/welcome',
+    file: 'welcome.html',
+    tag: 'home',
+    expectText: 'Build a world.',
+    title: 'GameForge — Build & Export 2D Browser Games Visually',
+    description: 'Create, playtest, and export original 2D games directly in your browser.'
+  },
+  {
     route: '/templates',
     file: 'templates.html',
     tag: 'templates',
@@ -66,12 +74,39 @@ const PRERENDER_ROUTES = [
     noindex: true
   },
   {
-    route: '/editor/demo/platformer',
-    file: 'editor-demo.html',
+    route: '/settings',
+    file: 'settings.html',
+    tag: 'settings',
+    expectText: 'Restoring session',
+    title: 'Account settings — GameForge',
+    description: 'Manage your GameForge account and workspace preferences.',
+    noindex: true
+  },
+  {
+    route: '/editor/demo/empty',
+    file: 'editor-demo-empty.html',
     tag: 'editor-demo',
     expectText: 'Opening your scene…',
     title: 'Editor — GameForge',
     description: 'Open the GameForge scene editor.',
+    noindex: true
+  },
+  ...['platformer', 'arcade', 'runner', 'top-down'].map(template => ({
+    route: `/editor/demo/${template}`,
+    file: `editor-demo-${template}.html`,
+    tag: 'editor-demo',
+    expectText: 'Opening your scene…',
+    title: 'Editor — GameForge',
+    description: 'Open the GameForge scene editor.',
+    noindex: true
+  })),
+  {
+    route: '/editor/example',
+    file: 'editor.html',
+    tag: 'editor',
+    expectText: 'Opening your scene…',
+    title: 'Editor — GameForge',
+    description: 'Open a saved GameForge project in the scene editor.',
     noindex: true
   },
   {
@@ -167,6 +202,11 @@ try {
   }).replace('<div id="root"><!--app-html--></div>', `<div id="root">${notFoundHtml}</div>`);
   fs.writeFileSync(path.join(distDir, '404.html'), final404, 'utf8');
   console.log(`Prerendered dist/404.html (${Math.round(Buffer.byteLength(final404) / 1024)} KB)`);
+  for (const file of ['llms.txt', 'manifest.webmanifest']) {
+    if (!fs.existsSync(path.join(distDir, file))) {
+      throw new Error(`Expected public/${file} to be copied into dist.`);
+    }
+  }
   // Sitemap output is served dynamically so it can include only currently published games.
   fs.rmSync(path.join(distDir, 'sitemap.xml'), { force: true });
 } finally {

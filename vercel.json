@@ -2,6 +2,13 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "npm run build",
   "outputDirectory": "client/dist",
+  "redirects": [
+    {
+      "source": "/editor",
+      "destination": "/editor/demo/platformer",
+      "permanent": false
+    }
+  ],
   "headers": [
     {
       "source": "/fonts/(.*)",
@@ -44,11 +51,11 @@
     },
     {
       "source": "/play/:id/game",
-      "destination": "/api/play-game"
+      "destination": "/api/play-game?id=:id"
     },
     {
       "source": "/play/:id",
-      "destination": "/api/play"
+      "destination": "/api/play?id=:id"
     },
     {
       "source": "/sitemap.xml",
@@ -91,12 +98,25 @@
       "destination": "/projects.html"
     },
     {
-      "source": "/editor/demo/:template",
-      "destination": "/editor-demo.html"
+      "source": "/projects/:path*",
+      "destination": "/projects.html"
     },
     {
-      "source": "/((?!api(?:/|$)|assets/|art/|fonts/|robots\\.txt$|sitemap\\.xml$|manifest\\.webmanifest$|og-image\\.png$|favicon\\.svg$|favicon\\.ico$|apple-touch-icon\\.png$|icon-192\\.png$|icon-512\\.png$|templates\\.html$|guide\\.html$|about\\.html$|signin\\.html$|signup\\.html$|forgot-password\\.html$|reset-password\\.html$|404\\.html$).*)",
-      "destination": "/index.html"
+      "source": "/welcome",
+      "destination": "/welcome.html"
+    },
+    {
+      "source": "/settings",
+      "destination": "/settings.html"
+    },
+    { "source": "/editor/demo/empty", "destination": "/editor-demo-empty.html" },
+    { "source": "/editor/demo/platformer", "destination": "/editor-demo-platformer.html" },
+    { "source": "/editor/demo/arcade", "destination": "/editor-demo-arcade.html" },
+    { "source": "/editor/demo/runner", "destination": "/editor-demo-runner.html" },
+    { "source": "/editor/demo/top-down", "destination": "/editor-demo-top-down.html" },
+    {
+      "source": "/editor/:id",
+      "destination": "/editor.html"
     }
   ]
 }
