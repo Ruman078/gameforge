@@ -1507,28 +1507,29 @@ a {
 @media (max-width: 570px) {
   .gf-header-inner {
     padding-inline: 12px;
-    gap: 4px;
+    gap: 10px;
   }
   .gf-logo {
-    font-size: 16.5px;
+    font-size: 15.5px;
     gap: 5px;
   }
   .gf-logo img {
-    width: 24px;
-    height: 24px;
+    width: 22px;
+    height: 22px;
   }
   .nav-end {
     gap: 4px;
   }
   .nav-sign {
-    font-size: var(--gf-text-sm);
+    font-size: 13px;
     white-space: nowrap;
-    padding-inline: 6px;
+    padding-inline: 5px;
   }
   .gf-header .gf-button.nav-start {
     min-height: 44px;
-    padding: 6px 10px;
-    font-size: var(--gf-text-sm);
+    padding: 6px 9px;
+    font-size: 13px;
+    gap: 3px;
   }
   .template-grid {
     grid-template-columns: 1fr;

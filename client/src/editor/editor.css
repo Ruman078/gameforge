@@ -2223,11 +2223,13 @@
   .gf-edhead { height: 42px; }
   .gf-edhead .gf-edbrand { font-size: 16px; }
   .gf-edbrand img { width: 22px; height: 22px; }
-  .gf-toolbar { height: 42px; gap: 4px; padding: 0 6px; }
-  .gf-toolbar .gf-tool { width: 25px; height: 25px; }
+  .gf-toolbar { height: 42px; gap: 3px; padding: 0 6px; overflow-x: auto; scrollbar-width: none; }
+  .gf-toolbar::-webkit-scrollbar { display: none; }
+  .gf-toolgroup { gap: 1px; padding-right: 3px; }
+  .gf-toolbar .gf-tool { width: 24px; height: 24px; }
   .gf-toolbar .gf-guidetools, .gf-toolbaradd > span, .gf-toolbaradd { display: none !important; }
-  .gf-toolbar .gf-play { height: 28px; padding: 0 9px; font-size: 12px; }
-  .gf-export > button { height: 28px; padding: 0 7px; font-size: 12px; gap: 4px; }
+  .gf-toolbar .gf-play { height: 28px; padding: 0 8px; font-size: 12px; gap: 4px; }
+  .gf-export > button { height: 28px; padding: 0 6px; font-size: 12px; gap: 3px; }
   .gf-docktabs { gap: 0; padding: 0 4px; overflow: auto; }
   .gf-docktabs > button:not(.gf-tool) { font-size: 12px; padding: 0 8px; gap: 4px; }
   .gf-dockbar { padding: 4px 6px; gap: 4px; }
