@@ -4,7 +4,7 @@
 
 - Branch: `cleanup/overhaul`; starting-main backup: `backup/pre-overhaul` at `ba1aa5381649a25f449f246e8590bbe3387a1aac`.
 - `main` remains at its original 33 commits. No database, uploaded asset, or production user data was changed. No history was rewritten and no commit was made to `main`.
-- Starting tracked inventory: 190 files / 10,300,658 bytes. Final tracked inventory including this log: 193 files / 10,332,357 bytes (+31,699 bytes overall); the additions are the cleanup plan, cleanup log and architecture map. The art generator was moved with `git mv`, so its history is retained.
+- Starting tracked inventory: 190 files / 10,300,658 bytes. Final tracked inventory including this log: 193 files / 10,333,131 bytes (+32,473 bytes overall); the additions are the cleanup plan, cleanup log and architecture map. The art generator was moved with `git mv`, so its history is retained.
 - Direct client dependencies: 27 → 26. Lockfile package entries: 350 → 347. No dependency was added.
 - Initial build timing retained in the session notes: Vite about 10.8 seconds. The final Vite build in this run took 7.48 seconds (full `npm run build` also prerendered all routes). The initial timing has no preserved raw timing artifact, so treat the build-time comparison as approximate.
 - Credential pattern scan matched only placeholder values in `.env.example` and example text in `prompt.md`; no committed service credential or private key was found. The tracked environment example remains. The user's Resend credential is not recorded in this log.
@@ -56,6 +56,17 @@ Latest checks run on the final code:
 | `/about` | 100 → 100 | 1,880 → 1,881 | 0 → 0 | 449 / 135 → 456 / 136 |
 | `/templates` | 98 → 98 | 2,406 → 2,430 | 0 → 0 | 412 / 126 → 418 / 127 |
 | `/editor/demo/platformer` | 86 → 100 | 4,133 → 904 | 90 → 45 | 649 / 188 → 640 / 187 |
+
+Largest downloaded JS chunks by route (raw / transferred kB, before → after):
+
+| Route | Largest chunks before | Largest chunks after |
+| --- | --- | --- |
+| `/` | React 358/111; Home 83/15; entry 43/11 | React 358/111; Home 83/15; entry 50/12 |
+| `/projects` | React 358/111; entry 43/11; Dashboard 33/7 | React 358/111; entry 50/12; Dashboard 35/7 |
+| `/guide` | React 358/111; Guide 45/9; entry 43/11 | React 358/111; entry 50/12; Guide 45/9 |
+| `/about` | React 358/111; Guide 45/9; entry 43/11 | React 358/111; entry 50/12; Guide 45/9 |
+| `/templates` | React 358/111; entry 43/11; TemplateCard 6/2 | React 358/111; entry 50/12; TemplateCard 6/2 |
+| `/editor/demo/platformer` | React 358/111; Editor 193/41; entry 43/11 | React 358/111; Editor 178/39; entry 50/12 |
 
 The `/projects` and demo editor Lighthouse SEO score is 69 after their intended private-route `noindex` metadata; public SEO pages retain 100. Templates Lighthouse accessibility remains 98 and editor 97; the keyboard walkthrough covers focus and accessible labels but cannot make those automated category scores perfect. Lighthouse TBT is noisy across runs; the final `/guide` reading was 83ms, with a performance score of 100. The acceptance run used the dedicated `TEST_DATABASE_URL` PostgreSQL database ending in `_test`; a separate staging deployment/database smoke check was not performed.
 
