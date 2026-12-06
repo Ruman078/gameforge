@@ -105,3 +105,20 @@ Changed files:
 Moved files: none.
 
 Verification: `npm run build` and `npm test` passed (28 tests). The template Lighthouse run moved from performance/accessibility `98/98` to `98/100`; FCP improved from 904 ms to 603 ms, LCP from 2,432 ms to 2,330 ms, and CLS stayed at 0.0006. The editor route moved from `100/97` to `100/100`; latest FCP/LCP were 604 ms/604 ms (baseline 903 ms/903 ms), and CLS stayed at 0.0124. The earlier editor rerun briefly recorded a 4.1 s LCP; a repeat after the same build measured 604 ms, so the slower sample was not reproducible. `llms-txt`, `ard-schema`, `lcp-discovery-insight`, and `render-blocking-insight` now pass on `/templates`; editor accessibility has no failing audits. Lighthouse reports are retained in ignored `.local/audit/round4-step8-verified/` for review. The editor SEO score remains 69 because editor routes are intentionally marked `noindex`.
+
+## Item 9 — Legal pages and published-game reporting
+
+Changed files:
+
+- `client/src/pages/Legal.jsx`, `client/src/styles/pages.css` — added Terms of Service and Privacy Notice pages with current product behavior and readable policy-page styling.
+- `client/src/app/App.jsx`, `client/src/entry-prerender.jsx`, `scripts/prerender.js`, `vercel.json` — added `/terms` and `/privacy` client routes, separate prerendered HTML files, route metadata, and static Vercel rewrites.
+- `client/src/ui/Footer.jsx` — linked to both policy pages.
+- `server/src/presentation/play.js` — added the public play-page report dialog and a validated, rate-limited report endpoint.
+- `server/src/infrastructure/published-games.js` — stores reports with a game UUID/title snapshot.
+- `database/migrations/005_reports.sql` — created the reports table and indexes. Migrations `001`–`004` were not edited. Reports have no foreign key to published games, so they remain if the game or account is removed.
+- `server/tests/persistence.test.js` — verifies report validation, persistence, sitemap policy URLs, and report retention after unpublishing.
+- `DATABASE.md` — documents the report schema and its per-function rate-limit behavior.
+
+Moved files: none.
+
+Verification: `npm run build` emitted separate `terms.html` and `privacy.html`; `npm test` passed (28 tests). An initial test run caught that the dialog edit had omitted the existing shared-Phaser bootstrap from the play page. That bootstrap was restored, and the full suite passed on rerun. The policy pages accurately describe the current implementation, but a dedicated privacy contact address, responsible legal entity, and governing jurisdiction were not supplied; the Privacy Notice says the contact is not configured instead of inventing one. Those details are still needed before treating these pages as jurisdiction-specific final legal terms.

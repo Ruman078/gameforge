@@ -21,7 +21,8 @@ function Footer() {
           <h2>Resources</h2>
           <Link to="/guide">Documentation</Link>
           <Link to="/about">About</Link>
-          <Link to="/about#privacy">Privacy</Link>
+          <Link to="/privacy">Privacy</Link>
+          <Link to="/terms">Terms</Link>
           <Link to="/about#credits">Credits</Link>
         </div>
         <div>

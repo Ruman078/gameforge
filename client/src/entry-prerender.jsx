@@ -8,9 +8,10 @@ import Guide from './pages/Guide.jsx';
 import Auth from './pages/Auth.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import { ForgotPasswordPage, ResetPasswordPage } from './pages/PasswordRecovery.jsx';
+import LegalPage from './pages/Legal.jsx';
 import { EditorLoading } from './ui/Common.jsx';
 
-const syncPages = { Home, Library, Guide, Auth, Dashboard, EditorDemo: EditorLoading, ForgotPassword: ForgotPasswordPage, ResetPassword: ResetPasswordPage };
+const syncPages = { Home, Library, Guide, Auth, Dashboard, EditorDemo: EditorLoading, ForgotPassword: ForgotPasswordPage, ResetPassword: ResetPasswordPage, Legal: LegalPage };
 
 export function renderRoute(location) {
   return renderToString(

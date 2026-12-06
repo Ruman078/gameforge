@@ -78,4 +78,14 @@ export class PublishedGames {
   async allIds() {
     return (await this.pool.query('SELECT id FROM published_games ORDER BY published_at DESC,id')).rows.map(row=>row.id);
   }
+
+  async report(gameId, category, details) {
+    const row = (await this.pool.query(`
+      INSERT INTO reports (game_id, game_title, category, details)
+      SELECT id, title, $2, $3 FROM published_games WHERE id=$1
+      RETURNING id, created_at AS "createdAt"
+    `, [gameId, category, details])).rows[0];
+    if (!row) throw missing();
+    return row;
+  }
 }

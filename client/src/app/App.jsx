@@ -6,15 +6,19 @@ import {EditorLoading,Loading} from '../ui/Common.jsx';
 import {applyTheme} from '../lib/theme.js';
 import {useReducedMotion} from '../lib/motion.js';
 const loadAuth=()=>import('../pages/Auth.jsx'),loadRecovery=()=>import('../pages/PasswordRecovery.jsx'),loadDashboard=()=>import('../pages/Dashboard.jsx'),loadLibrary=()=>import('../pages/Library.jsx'),loadGuide=()=>import('../pages/Guide.jsx'),loadSettings=()=>import('../pages/Settings.jsx'),loadEditorRoute=()=>import('./EditorRoute.jsx'),loadHome=()=>import('../pages/Home.jsx');
+const loadLegal=()=>import('../pages/Legal.jsx');
 const LazyHome=lazy(loadHome),LazyAuth=lazy(loadAuth),LazyDashboard=lazy(loadDashboard),LazyLibrary=lazy(loadLibrary),LazyGuide=lazy(loadGuide),LazySettings=lazy(loadSettings),LazyEditorRoute=lazy(loadEditorRoute);
 const LazyForgotPassword=lazy(async()=>({default:(await loadRecovery()).ForgotPasswordPage}));
 const LazyResetPassword=lazy(async()=>({default:(await loadRecovery()).ResetPasswordPage}));
+const LazyLegal=lazy(loadLegal);
 const ROUTE_TITLES={
   '/':'GameForge — Build & Export 2D Browser Games Visually',
   '/welcome':'GameForge — Build & Export 2D Browser Games Visually',
   '/templates':'Starter Templates — GameForge',
   '/guide':'Documentation — GameForge',
   '/about':'About — GameForge',
+  '/terms':'Terms of Service — GameForge',
+  '/privacy':'Privacy Notice — GameForge',
   '/signin':'Sign in — GameForge',
   '/signup':'Create account — GameForge',
   '/forgot-password':'Reset your password — GameForge',
@@ -42,6 +46,7 @@ function Protected({ready,user,children,loading}){const loc=useLocation();return
 export function AppShell({prerendered={}}){
  const [user,setUser]=useState(api.user),[ready,setReady]=useState(false),[projectBootstrap,setProjectBootstrap]=useState(null),[hydrated,setHydrated]=useState(false),nav=useNavigate(),draft=useRef(null),focusRequest=useRef(null),location=useLocation(),reduce=useReducedMotion(),firstPath=useRef(location.pathname),[navigated,setNavigated]=useState(false);
  const Home=prerendered.Home||LazyHome;
+ const Legal=prerendered.Legal||LazyLegal;
  const Auth=prerendered.Auth||LazyAuth;
  const ForgotPassword=prerendered.ForgotPassword||LazyForgotPassword;
  const ResetPassword=prerendered.ResetPassword||LazyResetPassword;
@@ -61,7 +66,7 @@ export function AppShell({prerendered={}}){
  const protect=(children,loading)=><Protected ready={ready} user={user} loading={loading}>{children}</Protected>;
  const initialProjects=projectBootstrap?.userId===user?.id?projectBootstrap:null;
  const DemoEditor=prerendered.EditorDemo&&!hydrated?prerendered.EditorDemo:EditorRoute;
- const routeTree=<Routes location={location}><Route path="/" element={<Home user={user}/>}/><Route path="/welcome" element={<Home user={user}/>}/><Route path="/templates" element={<Library user={user}/>}/><Route path="/guide" element={<Guide user={user}/>}/><Route path="/about" element={<Guide user={user} about/>}/>{['signin','signup'].map(mode=><Route key={mode} path={'/'+mode} element={<Auth key={mode} mode={mode} hasDraft={!!draft.current} onAuthenticated={promote}/>}/>)}<Route path="/forgot-password" element={<ForgotPassword/>}/><Route path="/reset-password" element={<ResetPassword/>}/><Route path="/projects/*" element={protect(<Dashboard user={user} initialProjects={initialProjects}/>,<Dashboard user={null} sessionReady={false} initialProjects={null}/>)}/><Route path="/settings" element={protect(<Settings user={user}/>)}/><Route path="/editor" element={<Navigate replace to="/editor/demo/platformer"/>}/><Route path="/editor/demo/:template" element={<DemoEditor guest user={user} handleSaveGuest={handleSaveGuest}/>}/><Route path="/editor/:id" element={protect(<EditorRoute user={user} handleSaveGuest={handleSaveGuest}/>,<EditorLoading/>)}/><Route path="*" element={<NotFound user={user}/>}/></Routes>;
+ const routeTree=<Routes location={location}><Route path="/" element={<Home user={user}/>}/><Route path="/welcome" element={<Home user={user}/>}/><Route path="/templates" element={<Library user={user}/>}/><Route path="/guide" element={<Guide user={user}/>}/><Route path="/about" element={<Guide user={user} about/>}/><Route path="/terms" element={<Legal user={user} kind="terms"/>}/><Route path="/privacy" element={<Legal user={user} kind="privacy"/>}/>{['signin','signup'].map(mode=><Route key={mode} path={'/'+mode} element={<Auth key={mode} mode={mode} hasDraft={!!draft.current} onAuthenticated={promote}/>}/>)}<Route path="/forgot-password" element={<ForgotPassword/>}/><Route path="/reset-password" element={<ResetPassword/>}/><Route path="/projects/*" element={protect(<Dashboard user={user} initialProjects={initialProjects}/>,<Dashboard user={null} sessionReady={false} initialProjects={null}/>)}/><Route path="/settings" element={protect(<Settings user={user}/>)}/><Route path="/editor" element={<Navigate replace to="/editor/demo/platformer"/>}/><Route path="/editor/demo/:template" element={<DemoEditor guest user={user} handleSaveGuest={handleSaveGuest}/>}/><Route path="/editor/:id" element={protect(<EditorRoute user={user} handleSaveGuest={handleSaveGuest}/>,<EditorLoading/>)}/><Route path="*" element={<NotFound user={user}/>}/></Routes>;
  const editorPath=location.pathname.startsWith('/editor');
  const noGlowPath=editorPath||location.pathname.startsWith('/projects')||location.pathname.startsWith('/settings');
  return <><Scroll/><Suspense fallback={editorPath?<EditorLoading/>:<Loading/>}>{editorPath||reduce||!navigated?routeTree:<div key={location.pathname} className="gf-route-transition gf-route-enter">{routeTree}</div>}</Suspense><MouseGlow enabled={!noGlowPath}/></>;

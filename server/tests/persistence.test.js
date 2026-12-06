@@ -187,14 +187,24 @@ test('publishing is owner-only, serves isolated standalone HTML, adds real sitem
   const page=await api.get('/play/'+saved.id).expect(200);
   assert.match(page.text,/<h1>Queen&#39;s Hollow<\/h1>/);assert.match(page.text,/Created by <strong>Test Creator<\/strong>/);
   assert.match(page.text,/property="og:image"/);assert.match(page.text,/name="twitter:card"/);assert.match(page.text,/href="\/templates">Make your own/);
+  assert.match(page.text,/id="report-link"/);assert.match(page.text,/id="report-dialog"/);assert.match(page.text,new RegExp('/api/public/games/'+saved.id+'/reports'));
   assert.match(page.text,/sandbox="allow-scripts allow-pointer-lock"/);assert.match(page.headers['cache-control'],/no-store/);
   const game=await api.get('/play/'+saved.id+'/game').expect(200);
   assert.equal(game.text,sharedHtml);assert.match(game.headers['content-security-policy'],/sandbox allow-scripts allow-pointer-lock/);assert.match(game.headers['content-security-policy'],/connect-src 'none'/);
   const sitemap=await api.get('/sitemap.xml').expect(200);assert.match(sitemap.text,new RegExp('/play/'+saved.id));
+  assert.match(sitemap.text,/\/terms/);assert.match(sitemap.text,/\/privacy/);
+  await api.post('/api/public/games/'+saved.id+'/reports').send({category:'abuse',details:'short'}).expect(400);
+  await api.post('/api/public/games/'+randomUUID()+'/reports').send({category:'abuse',details:'This game needs a safety review.'}).expect(404);
+  const report=(await api.post('/api/public/games/'+saved.id+'/reports').send({category:'abuse',details:'This game needs a safety review.'}).expect(201)).body.report;
+  assert.ok(report.id);assert.ok(report.createdAt);
+  const storedReport=(await pool.query('SELECT game_id,game_title,category,details FROM reports WHERE id=$1',[report.id])).rows[0];
+  assert.equal(storedReport.game_id,saved.id);assert.equal(storedReport.game_title,'Queen\'s Hollow');assert.equal(storedReport.category,'abuse');
   await api.get('/api/public/games/'+saved.id).expect(200);
   await privateReq('delete',path()+'/publish').expect(200);
   await privateReq('get',projects).expect(200).then(result=>assert.equal(result.body.projects.find(p=>p.id===original.id).isPublished,false));
   await api.get('/play/'+saved.id).expect(404);await api.get('/play/'+saved.id+'/game').expect(404);
+  assert.equal((await pool.query('SELECT count(*)::int AS count FROM reports WHERE id=$1',[report.id])).rows[0].count,1);
+  await pool.query('DELETE FROM reports WHERE id=$1',[report.id]);
   const updatedSitemap=await api.get('/sitemap.xml').expect(200);assert.doesNotMatch(updatedSitemap.text,new RegExp('/play/'+saved.id));
 });
 test('scene and object endpoints share the aggregate revision and roll back a partially invalid batch',async()=>{

@@ -62,6 +62,22 @@ const PRERENDER_ROUTES = [
       'About GameForge, how project privacy works for guest and signed-in creators, team credits, and links to the open source repository.'
   },
   {
+    route: '/terms',
+    file: 'terms.html',
+    tag: 'terms',
+    expectText: 'Terms of Service',
+    title: 'Terms of Service — GameForge',
+    description: 'Terms for using GameForge, saving projects, publishing games, and reporting published content.'
+  },
+  {
+    route: '/privacy',
+    file: 'privacy.html',
+    tag: 'privacy',
+    expectText: 'Privacy Notice',
+    title: 'Privacy Notice — GameForge',
+    description: 'Learn what GameForge stores for accounts, projects, published games, reports, and sign-in sessions.'
+  },
+  {
     route: '/projects',
     file: 'projects.html',
     tag: 'projects',

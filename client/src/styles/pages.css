@@ -1005,6 +1005,20 @@
   margin: var(--gf-space-5) 0;
 }
 
+.legal-page {
+  padding-top: clamp(36px, 7vw, 76px);
+}
+
+.legal-updated {
+  margin: 12px 0 0;
+  color: var(--gf-text-muted);
+  font-size: var(--gf-text-sm);
+}
+
+.legal-reading article:last-child {
+  border-bottom: 0;
+}
+
 .reading article,
 .settings-page section {
   padding: var(--gf-space-4) 0 var(--gf-space-5);

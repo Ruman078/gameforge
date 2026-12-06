@@ -16,6 +16,7 @@ PostgreSQL stores account credentials, authenticated sessions, editor preference
 | assets | UUID, belongs to one project | Name, MIME, length, dimensions, SHA-256 and original BYTEA contents |
 | project_versions | UUID, belongs to one project | Named revision, full JSONB snapshot and creation time |
 | published_games | Stable public UUID, unique project, belongs to the same user | Public title/creator metadata, whitelisted thumbnail, standalone HTML snapshot, byte count, SHA-256 and publication timestamp |
+| reports | UUID primary key; game UUID and title stored as an immutable snapshot | User-submitted reason and details for a published game; no reporter account or network address is stored |
 
 Project metadata contains project settings, variables, animations, scripts and the asset manifest. The scene settings omit object and event arrays. Child rows provide these arrays when the repository reconstructs a document. A composite deferred foreign key ties each project's startup scene to its own scenes. Another composite deferred foreign key constrains every parent object to the same project and scene. The domain validator rejects parent cycles, missing scripts and duplicate entity identifiers.
 
@@ -26,6 +27,8 @@ Uploading immutable binary content does not increment a project revision. The ne
 Migration `002_google_identity.sql` permits passwordless Google accounts, stores a unique Google subject, and enforces that each account has either a password hash or a Google identity. Run `npm run db:migrate` before starting the updated API. Existing password accounts retain their password and can be linked after a verified Google sign-in with the same email.
 
 Migration `004_published_games.sql` stores the actual standalone HTML snapshot in PostgreSQL with a 4 MiB size constraint. Deleting the owning project or account cascades to its publication. The game is served only through the public sandboxed play route; the library project remains owner-scoped.
+
+Migration `005_reports.sql` adds public game reports. Reports keep a snapshot of the game UUID and title rather than a foreign key, so unpublishing or deleting the game does not remove submitted safety reports. The public endpoint accepts a reason category and 10–1,500 characters of detail, does not require a sign-in, and does not store a reporter account or IP address. Its in-memory rate limit is best-effort per warm function instance on serverless deployments.
 
 ## Provisioning
 
