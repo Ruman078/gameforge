@@ -927,9 +927,22 @@
 }
 
 .gf-entity > img {
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.gf-entity-tile {
+  display: block;
   width: 100%;
   height: 100%;
-  object-fit: fill;
+  background-repeat: repeat;
+  background-position: center;
+  background-size: auto 100%;
   image-rendering: pixelated;
   pointer-events: none;
 }
@@ -1248,7 +1261,14 @@
   padding: 0 8px;
 }
 
-.gf-docktabs > button:not(.gf-tool) {
+.gf-docktablist {
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+  gap: 4px;
+}
+
+.gf-docktablist > button {
   height: 100%;
   font-size: 13px;
   font-weight: 550;
@@ -1259,17 +1279,17 @@
   padding: 0 12px;
 }
 
-.gf-docktabs > button.active {
+.gf-docktablist > button.active {
   color: var(--ed-accent-text);
   border-bottom-color: var(--ed-accent);
 }
 
-.gf-docktabs > button.gf-tab-events {
+.gf-docktablist > button.gf-tab-events {
   color: #e4d8ff;
   background: color-mix(in srgb, var(--ed-accent) 9%, transparent);
 }
 
-.gf-docktabs > button.gf-tab-events svg {
+.gf-docktablist > button.gf-tab-events svg {
   color: var(--ed-accent);
 }
 
@@ -2231,7 +2251,7 @@
   .gf-toolbar .gf-play { height: 28px; padding: 0 8px; font-size: 12px; gap: 4px; }
   .gf-export > button { height: 28px; padding: 0 6px; font-size: 12px; gap: 3px; }
   .gf-docktabs { gap: 0; padding: 0 4px; overflow: auto; }
-  .gf-docktabs > button:not(.gf-tool) { font-size: 12px; padding: 0 8px; gap: 4px; }
+  .gf-docktablist > button { font-size: 12px; padding: 0 8px; gap: 4px; }
   .gf-dockbar { padding: 4px 6px; gap: 4px; }
   .gf-dockbar .gf-filter { flex: 1; min-width: 40px; max-width: 120px; }
   .gf-status { padding: 0 8px; gap: 6px; }

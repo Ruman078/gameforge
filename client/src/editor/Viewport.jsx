@@ -17,6 +17,9 @@ export const quantize = (value, step, enabled) =>
 
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
 
+const WEBP_BACKDROPS = new Set(['hollow', 'ember-sky', 'orbit-sky', 'vale']);
+const TILE_TEXTURES = new Set(['ground', 'sand', 'platform', 'brick']);
+
 export function SceneArt({ object: o, assetUrls = {}, variables = {} }) {
   const src = assetUrls[o.assetId] || (o.texture ? textureUrl(o.texture) : null);
   if (o.type === 'hud' && o.hud) return <HudArtwork object={o} variables={variables} source={src} />;
@@ -25,7 +28,30 @@ export function SceneArt({ object: o, assetUrls = {}, variables = {} }) {
   if (o.type === 'empty') return <span className="gf-guideart gf-guide-empty"><Box size="48%" aria-label="Empty object" /></span>;
   if (o.type === 'trigger') return <span className="gf-guideart gf-guide-trigger" style={{ borderColor: o.color || '#38bdf8', background: (o.color || '#38bdf8') + '28' }}><Zap size={16} aria-label="Trigger zone" /></span>;
   if (o.type === 'text') return <span className="gf-entitytext" style={{ fontSize: o.fontSize || 24, color: o.color, fontFamily: o.fontFamily || 'monospace', textAlign: o.align || 'center' }}>{String(o.text || o.name).replace(/\{([^{}]+)\}/g, (m, k) => (Object.hasOwn(variables, k) ? String(variables[k]) : m))}</span>;
-  if (src) return <img src={src} draggable="false" alt="" style={{ transform: 'scale(' + (o.flipX ? -1 : 1) + ',' + (o.flipY ? -1 : 1) + ')' }} />;
+  if (src && TILE_TEXTURES.has(o.texture) && !o.assetId) {
+    return (
+      <span
+        className="gf-entity-tile"
+        style={{
+          backgroundImage: `url("${src}")`,
+          transform: 'scale(' + (o.flipX ? -1 : 1) + ',' + (o.flipY ? -1 : 1) + ')'
+        }}
+      />
+    );
+  }
+  if (src) {
+    return (
+      <img
+        src={src}
+        draggable="false"
+        alt=""
+        width={Math.max(1, Math.round(o.width || 48))}
+        height={Math.max(1, Math.round(o.height || 48))}
+        decoding="async"
+        style={{ transform: 'scale(' + (o.flipX ? -1 : 1) + ',' + (o.flipY ? -1 : 1) + ')' }}
+      />
+    );
+  }
   return <span style={{ display: 'block', width: '100%', height: '100%', background: o.color || '#a589ee', borderRadius: o.type === 'circle' ? '50%' : 0 }} />;
 }
 
@@ -361,7 +387,9 @@ export const Viewport = forwardRef(function Viewport(
           height,
           transform: 'translate(' + x + 'px,' + y + 'px) scale(' + scale + ')',
           backgroundColor: scene.background || doc.background || '#252638',
-          backgroundImage: scene.backdrop ? 'url("' + textureUrl(scene.backdrop) + '")' : undefined
+          backgroundImage: scene.backdrop
+            ? 'url("' + (WEBP_BACKDROPS.has(scene.backdrop) ? '/art/' + scene.backdrop + '.webp' : textureUrl(scene.backdrop)) + '")'
+            : undefined
         }}
       >
         <div className="gf-world-size-badge" aria-hidden="true">{width} × {height}</div>
@@ -378,7 +406,16 @@ export const Viewport = forwardRef(function Viewport(
             <div
               key={o.id}
               data-entity={o.id}
+              role="button"
+              tabIndex={0}
               aria-label={o.name}
+              aria-pressed={sel}
+              onKeyDown={ev => {
+                if (ev.key === 'Enter' || ev.key === ' ') {
+                  ev.preventDefault();
+                  store.getState().select(o.id, ev.shiftKey);
+                }
+              }}
               className={'gf-entity ' + (sel ? 'selected ' : '') + (colliders && (o.body?.type || o.body) && o.body !== 'none' ? 'collider' : '')}
               style={{
                 left: o.x,

@@ -5,6 +5,7 @@ import { templates } from '../lib/catalog.js';
 import { useReducedMotion, useReveal } from '../lib/motion.js';
 import { LinkButton, Logo, Loading } from '../ui/Common.jsx';
 import Header from '../ui/Header.jsx';
+import Footer from '../ui/Footer.jsx';
 import TemplateCard from '../ui/TemplateCard.jsx';
 import HeroLiveCanvas from '../ui/HeroLiveCanvas.jsx';
 import {
@@ -61,38 +62,7 @@ function Reveal({ as: Component = 'div', className = '', children, staggerMs = 0
   );
 }
 
-export function Footer() {
-  return (
-    <footer className="gf-footer" aria-label="Site footer">
-      <div className="footer-brand">
-        <Logo />
-        <p>Imagine. Build. Play. A browser 2D game studio with visual events and standalone HTML5 export.</p>
-      </div>
-      <div className="footer-cols">
-        <div>
-          <h3>Product</h3>
-          <Link to="/">Overview</Link>
-          <Link to="/#features">Features</Link>
-          <Link to="/templates">Templates</Link>
-          <Link to="/editor/demo/platformer">Open editor</Link>
-        </div>
-        <div>
-          <h3>Resources</h3>
-          <Link to="/guide">Documentation</Link>
-          <Link to="/about">About</Link>
-          <Link to="/about#privacy">Privacy</Link>
-          <Link to="/about#credits">Credits</Link>
-        </div>
-        <div>
-          <h3>Source</h3>
-          <a href="https://github.com/Ruman078/gameforge" target="_blank" rel="noreferrer">GitHub repository</a>
-          <Link to="/signin">Sign in</Link>
-          <Link to="/signup">Create account</Link>
-        </div>
-      </div>
-    </footer>
-  );
-}
+export { Footer };
 
 export default function Home({ user }) {
   const [preview, setPreview] = useState(null);

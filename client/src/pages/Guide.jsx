@@ -15,7 +15,7 @@ import {
   X
 } from 'lucide-react';
 import Header from '../ui/Header.jsx';
-import { Footer } from './Home.jsx';
+import Footer from '../ui/Footer.jsx';
 import { LinkButton } from '../ui/Common.jsx';
 import { templates } from '../lib/catalog.js';
 
@@ -254,11 +254,11 @@ function ChapterVisual({ visual }) {
         <div className="docs-stage docs-stage-physics" aria-hidden="true">
           <span className="docs-stage-badge">gravityY: 980 · dynamic / static</span>
           <div className="docs-physics-actor">
-            <img src="/art/hero.png" alt="" width={40} height={48} />
+            <img src="/art/hero.png" alt="" width={30} height={42} />
             <span className="docs-collider-box" />
           </div>
           <div className="docs-physics-coin">
-            <img src="/art/coin.png" alt="" width={28} height={28} />
+            <img src="/art/coin.png" alt="" width={24} height={24} />
             <small>sensor</small>
           </div>
           <div className="docs-physics-ground">

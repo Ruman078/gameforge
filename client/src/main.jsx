@@ -4,6 +4,7 @@ import App from './app/App.jsx';
 import './styles/site.css';
 
 const LOADERS = {
+  home: async () => ({ Home: (await import('./pages/Home.jsx')).default }),
   templates: async () => ({ Library: (await import('./pages/Library.jsx')).default }),
   guide: async () => ({ Guide: (await import('./pages/Guide.jsx')).default }),
   about: async () => ({ Guide: (await import('./pages/Guide.jsx')).default }),

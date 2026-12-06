@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Compass, Gamepad2 } from 'lucide-react';
 import Header from '../ui/Header.jsx';
-import { Footer } from './Home.jsx';
+import Footer from '../ui/Footer.jsx';
 import { LinkButton } from '../ui/Common.jsx';
 
 export default function NotFound({ user }) {

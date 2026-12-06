@@ -7,13 +7,8 @@ import {Viewport} from './Viewport.jsx';
 import {Hierarchy} from './Hierarchy.jsx';
 import Inspector from './Inspector.jsx';
 import {Assets,art} from './Assets.jsx';
-import {Tiles} from './Tiles.jsx';
-import {Events,Variables} from './Events.jsx';
-import {Animations} from './Animations.jsx';
 import {AddObject,ManageScenes,PreferencesDialog,ProjectSettings,Shortcuts} from './Settings.jsx';
 import {AddHud} from './Hud.jsx';
-import {Prefabs} from './Prefabs.jsx';
-import {GuideTour,Versions} from './Versions.jsx';
 import {usePersistence} from './persistence.js';
 import SavedIndicator from './SavedIndicator.jsx';
 import {applyTheme} from '../lib/theme.js';
@@ -21,6 +16,13 @@ import {AccountControls} from '../ui/AppHeader.jsx';
 import './editor.css';
 const Scripts=lazy(()=>import('./Scripts.jsx'));
 const Preview=lazy(()=>import('../engine/Preview.jsx'));
+const Tiles=lazy(()=>import('./Tiles.jsx').then(m=>({default:m.Tiles})));
+const Events=lazy(()=>import('./Events.jsx').then(m=>({default:m.Events})));
+const Variables=lazy(()=>import('./Events.jsx').then(m=>({default:m.Variables})));
+const Animations=lazy(()=>import('./Animations.jsx').then(m=>({default:m.Animations})));
+const Prefabs=lazy(()=>import('./Prefabs.jsx').then(m=>({default:m.Prefabs})));
+const GuideTour=lazy(()=>import('./Versions.jsx').then(m=>({default:m.GuideTour})));
+const Versions=lazy(()=>import('./Versions.jsx').then(m=>({default:m.Versions})));
 const defaults={left:215,right:248,bottom:205,showLeft:true,showRight:true,showBottom:true,grid:false,snap:false,gridSize:32,colliders:false};
 const tools=[['select','Select',MousePointer2,'V'],['move','Move',Move,'M'],['rotate','Rotate',RotateCw,'R'],['scale','Scale',Scale,'S'],['pan','Pan',Hand,'Space']];
 const tabs=[['assets','Assets',Folder],['tiles','Tiles',Grid3x3],['events','Events',Workflow],['animations','Animation',Film],['scripts','Scripts',Code2],['console','Console',Terminal]];
@@ -185,7 +187,7 @@ export default function Editor({initialProject,projectId,initialRevision=1,asset
  function grip(axis){return <div role="separator" aria-label={'Resize '+axis+' panel'} aria-orientation={axis==='bottom'?'horizontal':'vertical'} className={'gf-grip gf-grip-'+axis} onPointerDown={e=>startResize(e,axis)} onPointerMove={doResize} onPointerUp={()=>{resize.current=null}} onPointerCancel={()=>{resize.current=null}}/>}
  const shownLog=log.filter(e=>(logLevel==='all'||e.level===logLevel)&&(!logSearch||e.message.toLowerCase().includes(logSearch.toLowerCase())||(e.source||'').toLowerCase().includes(logSearch.toLowerCase())));
  const checklistDoneCount=[checklist.addedObject,checklist.addedEvent,checklist.played].filter(Boolean).length;
- return <div className="gf-editor"><header className="gf-edhead"><button className="gf-edbrand" title="Leave editor" aria-label="Leave editor" onClick={()=>leave()}><img alt="" src="/favicon.svg"/>GameForge</button><i/><div className="gf-edproject"><FileBox size={14}/><span>{doc.name}</span></div><nav>{Object.entries(menus).map(([name,items])=><Menu key={name} label={name} items={items}/>)}</nav><div className="gf-edright"><SavedIndicator compact status={status} isDirty={isDirty()} projectId={projectId} onRetry={flush}/><button type="button" className="gf-edback" title="Back to workspace dashboard" onClick={()=>leave()}><ArrowLeft size={13}/><span>Back to workspace</span></button>{user&&<AccountControls user={user} compact onNavigate={path=>leave(path)} onSignOut={()=>leave('/',()=>api.logout())}/>}<Menu className="gf-mobilemenu" align="right" icon={MenuIcon} label="Editor menu" items={[...menus.File,...menus.Scene,...menus.Help]}><span/></Menu></div></header>
+ return <div className="gf-editor"><header className="gf-edhead"><button className="gf-edbrand" title="Leave editor" aria-label="GameForge — Leave editor" onClick={()=>leave()}><img alt="" src="/favicon.svg"/>GameForge</button><i/><div className="gf-edproject"><FileBox size={14}/><span>{doc.name}</span></div><nav>{Object.entries(menus).map(([name,items])=><Menu key={name} label={name} items={items}/>)}</nav><div className="gf-edright"><SavedIndicator compact status={status} isDirty={isDirty()} projectId={projectId} onRetry={flush}/><button type="button" className="gf-edback" title="Back to workspace dashboard" onClick={()=>leave()}><ArrowLeft size={13}/><span>Back to workspace</span></button>{user&&<AccountControls user={user} compact onNavigate={path=>leave(path)} onSignOut={()=>leave('/',()=>api.logout())}/>}<Menu className="gf-mobilemenu" align="right" icon={MenuIcon} label="Editor menu" items={[...menus.File,...menus.Scene,...menus.Help]}><span/></Menu></div></header>
  <input ref={importArchive} type="file" accept=".gameforge,.zip" hidden onChange={e=>{onArchivePicked(e.target.files[0]);e.target.value=''}}/>
  <div className="gf-toolbar"><div className="gf-toolgroup"><Tool label="Save project (Ctrl+S)" icon={Save} onClick={save}/><Tool label="Undo (Ctrl+Z)" icon={Undo2} disabled={!state.past.length} onClick={state.undo}/><Tool label="Redo (Ctrl+Shift+Z)" icon={Redo2} disabled={!state.future.length} onClick={state.redo}/></div><div className="gf-toolgroup gf-edittools">{tools.map(([id,name,Icon,key])=><Tool key={id} label={name+' tool ('+key+')'} active={tool===id} icon={Icon} onClick={()=>setTool(id)}/>)}</div><div className="gf-toolgroup gf-guidetools"><Tool icon={Grid2X2} label="Toggle grid (G)" active={layout.grid} onClick={()=>prefs({grid:!layout.grid})}/><Tool icon={Magnet} label="Toggle grid snap (hold Alt to bypass)" active={layout.snap} onClick={()=>prefs({snap:!layout.snap})}/><Tool icon={ScanLine} label="Toggle collision bounds (C)" active={layout.colliders} onClick={()=>prefs({colliders:!layout.colliders})}/></div><button className="gf-toolbaradd" title="Add object to current scene" onClick={addObj}><Plus size={14}/> <span>Add object</span></button><div className="gf-spacer"/><button className="gf-play" title="Play startup scene (F5)" onClick={()=>play()}><Play size={13} fill="currentColor"/>Play</button><Menu label="Export" icon={Download} className="gf-export" align="right" items={[menu('Export single HTML5 file (.html)',()=>exportFile('html'),'',!!busy),menu('Export HTML5 archive (.zip)',()=>exportFile('game'),'',!!busy),menu('Export editable project (.gameforge)',()=>exportFile('project'),'',!!busy)]}/></div>
  <div ref={size} className={'gf-layout '+(focus?'gf-focus ':'')+(layout.showLeft?'show-left ':'')+(layout.showRight?'show-right ':'')+(layout.showBottom?'show-bottom ':'')+(mobilePanel?'mobile-'+mobilePanel:'')} style={{'--left':(layout.showLeft&&!focus?layout.left:0)+'px','--right':(layout.showRight&&!focus?layout.right:0)+'px','--bottom':(layout.showBottom&&!focus?layout.bottom:0)+'px'}}>
@@ -207,11 +209,11 @@ export default function Editor({initialProject,projectId,initialRevision=1,asset
  )}
  </main>
  <aside className="gf-right"><Inspector doc={doc} scene={scene} selected={selected} store={store} art={art} assetUrls={urls} onSceneSettings={()=>setDialog('scenes')} onOpenPrefabs={()=>setDialog('prefabs')}/>{grip('right')}</aside>
- <section className="gf-dock">{grip('bottom')}<div className="gf-docktabs" role="tablist">{tabs.map(([key,label,Icon])=>{const isEvents=key==='events';const eventCount=(scene.events||[]).length;return <button role="tab" aria-selected={key===tab} key={key} className={(key===tab?'active ':'')+(isEvents?'gf-tab-events':'')} onClick={()=>setTab(key)}><Icon size={13}/>{label}{isEvents&&<span className="gf-tab-badge">{eventCount>0?eventCount:'New'}</span>}</button>})}<div className="gf-spacer"/><Tool label="Collapse bottom panel" icon={X} onClick={()=>prefs({showBottom:false})}/></div>
+ <section className="gf-dock">{grip('bottom')}<div className="gf-docktabs"><div className="gf-docktablist" role="tablist">{tabs.map(([key,label,Icon])=>{const isEvents=key==='events';const eventCount=(scene.events||[]).length;return <button role="tab" aria-selected={key===tab} key={key} className={(key===tab?'active ':'')+(isEvents?'gf-tab-events':'')} onClick={()=>setTab(key)}><Icon size={13}/>{label}{isEvents&&<span className="gf-tab-badge">{eventCount>0?eventCount:'New'}</span>}</button>})}</div><div className="gf-spacer"/><Tool label="Collapse bottom panel" icon={X} onClick={()=>prefs({showBottom:false})}/></div>
  {tab==='assets'&&<Assets doc={doc} store={store} assetUrls={urls} onFiles={files} onUse={addAt} onDeleteAsset={removeAsset} busy={busy==='import'||busy==='delete'}/>}
- {tab==='tiles'&&<Tiles doc={doc} scene={scene} store={store} assetUrls={urls} art={art} onSession={setTileSession}/>}
- {tab==='events'&&<Events doc={doc} scene={scene} store={store} onVariables={()=>setDialog('variables')}/>}
- {tab==='animations'&&<Animations doc={doc} scene={scene} store={store} art={art} selected={selected} assetUrls={urls}/>}
+ {tab==='tiles'&&<Suspense fallback={<div className="gf-empty">Loading tile painter…</div>}><Tiles doc={doc} scene={scene} store={store} assetUrls={urls} art={art} onSession={setTileSession}/></Suspense>}
+ {tab==='events'&&<Suspense fallback={<div className="gf-empty">Loading events…</div>}><Events doc={doc} scene={scene} store={store} onVariables={()=>setDialog('variables')}/></Suspense>}
+ {tab==='animations'&&<Suspense fallback={<div className="gf-empty">Loading animations…</div>}><Animations doc={doc} scene={scene} store={store} art={art} selected={selected} assetUrls={urls}/></Suspense>}
  {tab==='scripts'&&<Suspense fallback={<div className="gf-empty">Loading code editor…</div>}><Scripts doc={doc} scene={scene} store={store} selected={selected}/></Suspense>}
  {tab==='console'&&<div className="gf-log"><div className="gf-dockbar"><Terminal size={13}/>Editor log<select aria-label="Filter log level" value={logLevel} onChange={e=>setLogLevel(e.target.value)}><option value="all">All levels</option><option value="info">Info</option><option value="warn">Warnings</option><option value="error">Errors</option></select><span className="gf-filter"><Search size={12}/><input aria-label="Search logs" placeholder="Search logs…" value={logSearch} onChange={e=>setLogSearch(e.target.value)}/></span><button onClick={()=>navigator.clipboard?.writeText(shownLog.map(e=>`[${e.time}] [${e.level}] ${e.message}`).join('\n')).then(()=>notify('Copied log to clipboard')).catch(()=>{})}><Copy size={12}/>Copy</button><button onClick={()=>setLog([])}>Clear</button></div>{shownLog.map((entry,i)=><div className={'gf-logline gf-log-'+entry.level} key={i}><time>{entry.time}</time><em className="gf-loglevel">{entry.level}</em><span>{entry.message}</span>{entry.count>1&&<b className="gf-logcount">×{entry.count}</b>}</div>)}{!shownLog.length&&<div className="gf-empty">No console entries.</div>}</div>}</section>
  {mobilePanel&&<button className="gf-mobileback" aria-label="Close panel" onClick={()=>setMobilePanel('')}/>}</div>
@@ -228,10 +230,10 @@ export default function Editor({initialProject,projectId,initialRevision=1,asset
  {dialog==='scenes'&&<ManageScenes store={store} doc={doc} scene={scene} onClose={()=>setDialog('')} onCreate={newScene} onRename={renameScene} onDelete={deleteScene}/>}
  {dialog==='project'&&<ProjectSettings store={store} doc={doc} onClose={()=>setDialog('')}/>}
  {dialog==='prefs'&&<PreferencesDialog prefs={themePrefs} layout={layout} onPrefs={updateThemePrefs} onLayout={prefs} onResetLayout={()=>{prefs(defaults);setFocus(false);view.current?.reset()}} onClose={()=>setDialog('')}/>}
- {dialog==='variables'&&<Variables store={store} doc={doc} scene={scene} onClose={()=>setDialog('')}/>}
- {dialog==='prefabs'&&<Prefabs doc={doc} scene={scene} selected={selected} store={store} onClose={()=>setDialog('')}/>}
- {dialog==='tour'&&<GuideTour onClose={()=>{dismissChecklist();setDialog('')}}/>}
- {dialog==='versions'&&projectId&&<Versions projectId={projectId} api={api} flush={flush} revision={revision} adopt={restoreVersion} onClose={()=>setDialog('')}/>}
+ {dialog==='variables'&&<Suspense fallback={null}><Variables store={store} doc={doc} scene={scene} onClose={()=>setDialog('')}/></Suspense>}
+ {dialog==='prefabs'&&<Suspense fallback={null}><Prefabs doc={doc} scene={scene} selected={selected} store={store} onClose={()=>setDialog('')}/></Suspense>}
+ {dialog==='tour'&&<Suspense fallback={null}><GuideTour onClose={()=>{dismissChecklist();setDialog('')}}/></Suspense>}
+ {dialog==='versions'&&projectId&&<Suspense fallback={null}><Versions projectId={projectId} api={api} flush={flush} revision={revision} adopt={restoreVersion} onClose={()=>setDialog('')}/></Suspense>}
  {dialog==='shortcuts'&&<Shortcuts onClose={()=>setDialog('')}/>}
  {dialog==='viewport'&&<Dialog title="Viewport settings" onClose={()=>setDialog('')}><NumberField label="Grid size" value={layout.gridSize} min={2} max={256} onChange={v=>prefs({gridSize:v})}/>{[['grid','Show grid'],['snap','Snap transforms to grid'],['colliders','Show collision bounds']].map(([k,n])=><label key={k} className="gf-inlinecheck"><input type="checkbox" checked={layout[k]} onChange={e=>prefs({[k]:e.target.checked})}/>{n}</label>)}</Dialog>}
  {prompt&&<Prompt {...prompt} onClose={()=>setPrompt(null)}/>}

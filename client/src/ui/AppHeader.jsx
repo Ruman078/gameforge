@@ -78,7 +78,7 @@ export function AccountControls({ user, compact = false, onNavigate, onSignOut }
         <button
           type="button"
           className="gf-avatar-trigger"
-          aria-label={`Account menu for ${user.username}`}
+          aria-label={compact ? `Account menu for ${user.username}` : `${user.username} — account menu`}
           title={`Account (${user.username})`}
           aria-haspopup="menu"
           aria-expanded={open}

@@ -1,8 +1,9 @@
-import React, { useRef, useState } from 'react';
+import React, { lazy, Suspense, useRef, useState } from 'react';
 import { FolderOpen, Search, Upload, Music, Image as Picture, Grid2X2, Rows3, Plus, Trash2, Pencil } from 'lucide-react';
 import { textureUrl } from '../../../shared/game.js';
 import { Dialog, Tool, Field } from './controls.jsx';
-import { PixelEditor } from './PixelEditor.jsx';
+
+const PixelEditor = lazy(() => import('./PixelEditor.jsx').then(m => ({ default: m.PixelEditor })));
 
 export const art = [
   ['hero', 'Wayfarer', 42, 58, '#554666', 'player', 'dynamic'],
@@ -134,7 +135,7 @@ export function Assets({ doc, assetUrls, onFiles, onUse, onDeleteAsset, store, b
               onClick={() => { setInspect(a); setConfirmDelete(false); }}
             >
               <span className="gf-thumb" style={{ '--swatch': a.swatch || '#383746' }}>
-                {isImage && src ? <img src={src} alt="" /> : isImage ? <Picture size={20} /> : <Music size={21} />}
+                {isImage && src ? <img src={src} alt="" width={a.width || 48} height={a.height || 48} loading="lazy" decoding="async" /> : isImage ? <Picture size={20} /> : <Music size={21} />}
               </span>
               <span className="gf-assetname" title={a.name}>{a.name}</span>
               {list && <small>{a.mime}</small>}
@@ -194,7 +195,11 @@ export function Assets({ doc, assetUrls, onFiles, onUse, onDeleteAsset, store, b
           </footer>
         </Dialog>
       )}
-      {pixel && <PixelEditor onSaveAsset={f => onFiles([f])} onClose={() => setPixel(false)} />}
+      {pixel && (
+        <Suspense fallback={null}>
+          <PixelEditor onSaveAsset={f => onFiles([f])} onClose={() => setPixel(false)} />
+        </Suspense>
+      )}
     </div>
   );
 }

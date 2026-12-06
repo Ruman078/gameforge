@@ -1,12 +1,12 @@
 import React,{useEffect,useRef,useState,lazy,Suspense} from 'react';
 import {BrowserRouter,Routes,Route,Navigate,useLocation,useNavigate} from 'react-router-dom';
-import Home from '../pages/Home.jsx';
 import NotFound from '../pages/NotFound.jsx';
 import {api} from '../lib/api.js';
 import {Loading} from '../ui/Common.jsx';
 import {applyTheme} from '../lib/theme.js';
 import {useReducedMotion} from '../lib/motion.js';
-const LazyAuth=lazy(()=>import('../pages/Auth.jsx')),LazyDashboard=lazy(()=>import('../pages/Dashboard.jsx')),LazyLibrary=lazy(()=>import('../pages/Library.jsx')),LazyGuide=lazy(()=>import('../pages/Guide.jsx')),LazySettings=lazy(()=>import('../pages/Settings.jsx')),LazyEditorRoute=lazy(()=>import('./EditorRoute.jsx'));
+const loadAuth=()=>import('../pages/Auth.jsx'),loadDashboard=()=>import('../pages/Dashboard.jsx'),loadLibrary=()=>import('../pages/Library.jsx'),loadGuide=()=>import('../pages/Guide.jsx'),loadSettings=()=>import('../pages/Settings.jsx'),loadEditorRoute=()=>import('./EditorRoute.jsx'),loadHome=()=>import('../pages/Home.jsx');
+const LazyHome=lazy(loadHome),LazyAuth=lazy(loadAuth),LazyDashboard=lazy(loadDashboard),LazyLibrary=lazy(loadLibrary),LazyGuide=lazy(loadGuide),LazySettings=lazy(loadSettings),LazyEditorRoute=lazy(loadEditorRoute);
 const ROUTE_TITLES={
   '/':'GameForge — Build & Export 2D Browser Games Visually',
   '/welcome':'GameForge — Build & Export 2D Browser Games Visually',
@@ -37,12 +37,14 @@ function MouseGlow({enabled}){
 function Protected({ready,user,children}){const loc=useLocation();return !ready?<Loading>Restoring session…</Loading>:user?children:<Navigate to="/signin" replace state={{from:loc.pathname}}/>;}
 export function AppShell({prerendered={}}){
  const [user,setUser]=useState(api.user),[ready,setReady]=useState(false),nav=useNavigate(),draft=useRef(null),location=useLocation(),reduce=useReducedMotion(),firstPath=useRef(location.pathname),[navigated,setNavigated]=useState(false);
+ const Home=prerendered.Home||LazyHome;
  const Auth=prerendered.Auth||LazyAuth;
  const Dashboard=prerendered.Dashboard||LazyDashboard;
  const Library=prerendered.Library||LazyLibrary;
  const Guide=prerendered.Guide||LazyGuide;
  const Settings=prerendered.Settings||LazySettings;
  const EditorRoute=prerendered.EditorRoute||LazyEditorRoute;
+ useEffect(()=>{if(location.pathname.startsWith('/projects'))loadDashboard();else if(location.pathname==='/settings')loadSettings();else if(location.pathname.startsWith('/editor'))loadEditorRoute();},[location.pathname]);
  useEffect(()=>{if(location.pathname!==firstPath.current)setNavigated(true);},[location.pathname]);
  useEffect(()=>{const off=api.subscribe(setUser);api.restore().catch(()=>{}).finally(()=>setReady(true));return off;},[]);
  useEffect(()=>{let active=true;if(user)api.getPrefs().then(p=>{if(active)applyTheme(p);}).catch(()=>{});else applyTheme();return()=>{active=false;};},[user?.id]);

@@ -923,8 +923,10 @@
   color: var(--gf-accent-contrast);
 }
 
+.empty-library h2,
 .empty-library h3 {
   margin-top: var(--gf-space-3);
+  font-size: var(--gf-text-xl);
 }
 
 .reading {
