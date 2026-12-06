@@ -4,7 +4,7 @@
 
 - Branch: `cleanup/overhaul`; starting-main backup: `backup/pre-overhaul` at `ba1aa5381649a25f449f246e8590bbe3387a1aac`.
 - `main` remains at its original 33 commits. No database, uploaded asset, or production user data was changed. No history was rewritten and no commit was made to `main`.
-- Starting tracked inventory: 190 files / 10,300,658 bytes. Final tracked inventory including this log: 193 files / 10,331,487 bytes (+30,829 bytes overall); the additions are the cleanup plan, cleanup log and architecture map. The art generator was moved with `git mv`, so its history is retained.
+- Starting tracked inventory: 190 files / 10,300,658 bytes. Final tracked inventory including this log: 193 files / 10,332,357 bytes (+31,699 bytes overall); the additions are the cleanup plan, cleanup log and architecture map. The art generator was moved with `git mv`, so its history is retained.
 - Direct client dependencies: 27 → 26. Lockfile package entries: 350 → 347. No dependency was added.
 - Initial build timing retained in the session notes: Vite about 10.8 seconds. The final Vite build in this run took 7.48 seconds (full `npm run build` also prerendered all routes). The initial timing has no preserved raw timing artifact, so treat the build-time comparison as approximate.
 - Credential pattern scan matched only placeholder values in `.env.example` and example text in `prompt.md`; no committed service credential or private key was found. The tracked environment example remains. The user's Resend credential is not recorded in this log.
@@ -28,6 +28,8 @@
 
 The follow-up LCP check showed the mobile editor's notice text became its largest-contentful element only after the editor loaded. The notice is now included in the loading shell. The empty Library's initial view keeps its heading and actions but defers its lengthy explanatory paragraph until it is relevant to a search result. These are presentation/loading changes; game engine behavior is unchanged. Commit: `16a0156`.
 
+The existing hero editor capture was checked as part of this round: the WebM is 7.209 seconds / 291,940 bytes, the MP4 is 7.208 seconds / 152,654 bytes, and the WebP poster is 68,908 bytes (all below the 600 kB cap). The 960×540 MP4 decoded and advanced in Chromium. The capture script exercises dragging the Wayfarer, creating an overlap event, pressing Play and moving through gameplay. The eager poster is LCP-prioritized; footage mounts after the page load and visibility gate, waits 1.8 seconds, then uses `requestIdleCallback`. `preload="none"` and `prefers-reduced-motion` poster-only behavior remain in place.
+
 ## Verification
 
 Latest code build: `npm run build` passed after `70b23f9`; Vite reported 7.48 seconds and emitted per-route static documents. The build still warns about the 2,293.69 kB Scripts chunk, which is only imported after opening Scripts.
@@ -40,6 +42,7 @@ Latest checks run on the final code:
 - `node .local/audit/verify-step6-round2.mjs`: all checks passed after final UI changes at 375, 768, 1280 and 1920 widths, including focal UI, Play, standalone export, keyboard focus and reduced motion. It captured final 375 and 1440 screenshots under `.local/audit/step6-after/`; the mobile Library image was visually inspected after `70b23f9`.
 - `npm run test:e2e`: full authoring, PostgreSQL test-database persistence, audio upload/playback, publishing, public play, unpublish and standalone export passed after `70b23f9`.
 - `npm run test:keyboard`: keyboard-only landing, wizard, Library, modal, editor, preview and sign-in walkthrough passed after `70b23f9`; focus rings, traps/restoration and icon labels passed.
+- Password recovery uses Resend and a hashed expiring single-use reset token; email delivery, failure propagation, expiry and replay rejection have unit coverage. The published-game flow was exercised through publish, public open/play and unpublish.
 - Chrome CSS rule coverage across seven initial route states is preserved in `.local/audit/css-coverage.json`. It found no unused rule in the sampled states. This is not proof for unvisited tabs, editor dialogs, themes or breakpoints, so no CSS was removed.
 - Lighthouse mobile route measurements are retained in `.local/audit/overhaul-before/` and `.local/audit/overhaul-final-head/`. LCP/TBT are milliseconds; route JS totals are raw/transferred kB (the transferred value includes browser compression). Test routes use the audit server and mocked authenticated session.
 
