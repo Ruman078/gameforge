@@ -176,7 +176,10 @@ test('publishing is owner-only, serves isolated standalone HTML, adds real sitem
   await privateReq('put',path()+'/publish',outsider).set('Content-Type','text/html').send(html).expect(404);
   await privateReq('put',path()+'/publish').set('Content-Type','text/html').send('<!doctype html><p>not an export</p>').expect(400);
   const saved=(await privateReq('put',path()+'/publish').set('Content-Type','text/html').send(html).expect(200)).body;
-  assert.equal(saved.published,true);assert.notEqual(saved.id,original.id);assert.equal(saved.creator,owner.user.username);
+  assert.equal(saved.published,true);assert.notEqual(saved.id,original.id);assert.equal(saved.creator,owner.user.username);assert.equal(saved.sharedPhaser,false);
+  const sharedHtml=html.replace('<body>','<head><meta name="gameforge-phaser" content="shared"></head><body>');
+  const updated=(await privateReq('put',path()+'/publish').set('Content-Type','text/html').send(sharedHtml).expect(200)).body;
+  assert.equal(updated.id,saved.id);assert.equal(updated.sharedPhaser,true);
   const library=(await privateReq('get',projects).expect(200)).body.projects.find(p=>p.id===original.id);
   assert.equal(library.isPublished,true);
   const metadata=(await api.get('/api/v1/public/games/'+saved.id).expect(200)).body.game;
@@ -186,7 +189,7 @@ test('publishing is owner-only, serves isolated standalone HTML, adds real sitem
   assert.match(page.text,/property="og:image"/);assert.match(page.text,/name="twitter:card"/);assert.match(page.text,/href="\/templates">Make your own/);
   assert.match(page.text,/sandbox="allow-scripts allow-pointer-lock"/);assert.match(page.headers['cache-control'],/no-store/);
   const game=await api.get('/play/'+saved.id+'/game').expect(200);
-  assert.equal(game.text,html);assert.match(game.headers['content-security-policy'],/sandbox allow-scripts allow-pointer-lock/);assert.match(game.headers['content-security-policy'],/connect-src 'none'/);
+  assert.equal(game.text,sharedHtml);assert.match(game.headers['content-security-policy'],/sandbox allow-scripts allow-pointer-lock/);assert.match(game.headers['content-security-policy'],/connect-src 'none'/);
   const sitemap=await api.get('/sitemap.xml').expect(200);assert.match(sitemap.text,new RegExp('/play/'+saved.id));
   await api.get('/api/public/games/'+saved.id).expect(200);
   await privateReq('delete',path()+'/publish').expect(200);

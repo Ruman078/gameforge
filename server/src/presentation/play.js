@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { SHARED_PHASER_ASSET_PATH } from '../../../shared/runtime.js';
 
 const publicRoutes = ['/', '/templates', '/guide', '/about', '/signin', '/signup'];
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -37,6 +38,9 @@ function playPageHtml(game, id, config) {
   const canonical = absolute(config.CLIENT_ORIGIN, `/play/${id}`);
   const image = absolute(config.CLIENT_ORIGIN, game.thumbnailPath || '/og-image.png');
   const frame = escapeHtml(`/play/${id}/game`);
+  const phaserTransfer = game.sharedPhaser
+    ? `<script>(function(){const frame=document.getElementById('published-game');let sourcePromise;const load=()=>sourcePromise||(sourcePromise=fetch('${SHARED_PHASER_ASSET_PATH}',{credentials:'omit',cache:'force-cache'}).then(response=>{if(!response.ok)throw Error('Shared game engine unavailable');return response.text()}));window.addEventListener('message',event=>{if(event.source!==frame.contentWindow||event.data?.type!=='gameforge:phaser-ready')return;load().then(source=>frame.contentWindow.postMessage({type:'gameforge:phaser-source',source},'*')).catch(()=>{});});})();</script>`
+    : '';
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title} — GameForge</title><meta name="description" content="${description}"><link rel="canonical" href="${escapeHtml(canonical)}">
@@ -44,7 +48,7 @@ function playPageHtml(game, id, config) {
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${title} — GameForge"><meta name="twitter:description" content="${description}"><meta name="twitter:image" content="${escapeHtml(image)}">
 <link rel="icon" href="/favicon.svg"><style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#111014;color:#f7f4fb;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}body{padding:24px}.page{width:min(1100px,100%);margin:auto}.top{display:flex;align-items:center;justify-content:space-between;margin:0 0 24px}.brand{font-weight:800;letter-spacing:-.04em;color:inherit;text-decoration:none}.brand span{color:#a77bff}.back{color:#c8b6f5;text-decoration:none;font-size:14px}.heading{display:flex;align-items:end;justify-content:space-between;gap:24px;margin:0 0 18px}.heading h1{font-size:clamp(28px,5vw,52px);line-height:1.02;letter-spacing:-.055em;margin:0}.heading p{margin:10px 0 0;color:#b9b3c3}.heading strong{color:#fff}.actions{display:flex;gap:10px;flex-shrink:0}.actions a{display:inline-flex;min-height:44px;align-items:center;justify-content:center;padding:0 17px;border-radius:8px;font-weight:700;text-decoration:none}.make{color:#17131f;background:#b28bff}.game{width:100%;aspect-ratio:16/9;min-height:340px;border:1px solid #403947;background:#08070a;border-radius:12px;overflow:hidden}.game iframe{display:block;width:100%;height:100%;border:0;background:#111}.foot{display:flex;justify-content:space-between;gap:12px;color:#948d9f;font-size:13px;margin-top:12px}@media(max-width:650px){body{padding:16px}.heading{display:block}.actions{margin-top:16px}.game{min-height:250px}.foot{flex-direction:column}}
-</style></head><body><main class="page"><header class="top"><a class="brand" href="/">Game<span>Forge</span></a><a class="back" href="/templates">Explore templates</a></header><section class="heading"><div><h1>${title}</h1><p>Created by <strong>${creator}</strong></p></div><nav class="actions" aria-label="Game actions"><a class="make" href="/templates">Make your own</a></nav></section><div class="game"><iframe title="Play ${title}" src="${frame}" sandbox="allow-scripts allow-pointer-lock" allow="autoplay; fullscreen; gamepad" allowfullscreen></iframe></div><footer class="foot"><span>Published with GameForge</span><span>Game code runs in an isolated frame.</span></footer></main></body></html>`;
+</style></head><body><main class="page"><header class="top"><a class="brand" href="/">Game<span>Forge</span></a><a class="back" href="/templates">Explore templates</a></header><section class="heading"><div><h1>${title}</h1><p>Created by <strong>${creator}</strong></p></div><nav class="actions" aria-label="Game actions"><a class="make" href="/templates">Make your own</a></nav></section><div class="game"><iframe id="published-game" title="Play ${title}" src="${frame}" sandbox="allow-scripts allow-pointer-lock" allow="autoplay; fullscreen; gamepad" allowfullscreen></iframe></div><footer class="foot"><span>Published with GameForge</span><span>Game code runs in an isolated frame.</span></footer></main>${phaserTransfer}</body></html>`;
 }
 
 export async function sendPlayPage(req, res, published, config, idValue = req.params?.id || req.query?.id) {

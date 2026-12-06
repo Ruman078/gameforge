@@ -23,6 +23,18 @@ test('published page responds through the native Node response API',async()=>{
   assert.match(res.body,/allow="autoplay; fullscreen; gamepad"/);
 });
 
+test('shared-runtime published page bootstraps a cached Phaser transfer through the isolated frame',async()=>{
+  const res=nodeResponse();
+  await sendPlayPage({query:{id}},res,{byId:async()=>({...game,sharedPhaser:true})},config);
+  assert.equal(res.statusCode,200);
+  assert.match(res.body,/gameforge:phaser-ready/);
+  assert.match(res.body,/runtime\/phaser-3\.90\.0\.min\.js/);
+  const frame=nodeResponse();
+  await sendPlayGame({query:{id}},frame,{htmlById:async()=>'<html>new shared game</html>'});
+  assert.match(frame.headers['content-security-policy'],/script-src 'unsafe-inline' blob:/);
+  assert.doesNotMatch(frame.headers['content-security-policy'],/script-src[^;]*'self'/);
+});
+
 test('missing or malformed published games return a native Node 404',async()=>{
   const absent=nodeResponse();
   await sendPlayPage({query:{id}},absent,{byId:async()=>null},config);

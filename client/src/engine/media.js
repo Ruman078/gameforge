@@ -3,6 +3,7 @@ import { textureUrl } from '../../../shared/game.js';
 import { usedMedia } from './runtime.js';
 
 export {phaserUrl};
+export const sharedPhaserUrl = import.meta.env.VITE_SHARED_PHASER_URL;
 let loading;
 export async function loadPhaser() {
   if(window.Phaser)return window.Phaser;

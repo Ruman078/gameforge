@@ -9,7 +9,7 @@ No project data, migrations, or Git history were deleted or rewritten.
 
 Changed files:
 
-- `vercel.json` — removed the SPA catch-all, routed known client paths to static prerender files, and passed published game IDs explicitly to their API handlers.
+- `vercel.json` — removed the SPA catch-all and routed known client paths to static prerender files; the publish route target was consolidated in item 5.
 - `scripts/prerender.js` — added route-specific HTML shells for `/welcome`, `/settings`, each supported demo template, and `/editor/:id`; verified the public LLM and web app manifest files are copied.
 - `client/src/main.jsx` — hydrates prerendered shells for nested project, settings, and saved-editor routes.
 - `client/public/llms.txt` — added static product guidance for LLM crawlers.
@@ -64,3 +64,17 @@ Changed files:
 Moved files: none.
 
 Verification: `npm run build` and `npm test` passed. The live published URL still requires deployment to confirm the Vercel invocation failure is resolved; the code now routes it through `/api/index.js`, whose `/api/health` handler is currently returning 200.
+
+## Item 6 — Smaller published games
+
+Changed files:
+
+- `client/src/engine/export.js`, `client/src/editor/Editor.jsx` — publication creates a compact format without embedding Phaser; downloadable HTML exports still embed Phaser and remain self-contained.
+- `scripts/phaser-asset.js`, `shared/runtime.js`, `client/vite.config.js`, `scripts/prerender.js` — copy the pinned Phaser runtime to a versioned static path during build.
+- `server/src/infrastructure/published-games.js`, `server/src/presentation/play.js` — detect the compact format from stored HTML and transfer the cached runtime into the sandboxed frame. Older stored games retain their original inline runtime path.
+- `vercel.json` — cache the versioned runtime asset for one year.
+- `server/tests/persistence.test.js`, `server/tests/play-routes.test.js` — cover compact and legacy publication metadata and the unchanged `/play` CSP.
+
+Moved files: none. Existing migrations and published data were not changed.
+
+Verification: `npm run build` and `npm test` passed (26 tests). The shared runtime is 1,196,122 bytes in the build; new published HTML no longer carries that code and still has the 4 MiB serverless limit as a fallback. Browser playback of the new transfer path remains a deployment/Playwright verification item.

@@ -2,11 +2,13 @@ import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
 import { getSiteUrl } from '../scripts/site-url.js';
+import { sharedPhaserAssetPath } from '../scripts/phaser-asset.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, root, '');
   return {
+    define: { 'import.meta.env.VITE_SHARED_PHASER_URL': JSON.stringify(sharedPhaserAssetPath) },
     plugins: [react(), {
       name: 'gameforge-site-url',
       transformIndexHtml(html) {

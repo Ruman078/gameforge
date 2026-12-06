@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 import { getSiteUrl } from './site-url.js';
+import { sharedPhaserAssetPath, sharedPhaserSourcePath } from './phaser-asset.js';
 
 const SITE_URL = getSiteUrl();
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -208,6 +209,10 @@ try {
       throw new Error(`Expected public/${file} to be copied into dist.`);
     }
   }
+  const runtimePath = path.join(distDir, sharedPhaserAssetPath.replace(/^\//, ''));
+  fs.mkdirSync(path.dirname(runtimePath), { recursive: true });
+  fs.copyFileSync(sharedPhaserSourcePath, runtimePath);
+  console.log(`Copied shared Phaser runtime to dist/${path.relative(distDir, runtimePath)}`);
   // Sitemap output is served dynamically so it can include only currently published games.
   fs.rmSync(path.join(distDir, 'sitemap.xml'), { force: true });
 } finally {

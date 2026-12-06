@@ -90,7 +90,8 @@ export async function exportSingleHtml(project,assetUrls={},options={}) {
     if(!source['texture:'+t])throw new Error('Unknown built-in texture: '+t);
     media['texture:'+t]=await readDataUrl(source['texture:'+t],'image/png');
   }
-  const phaserCode=await (await fetch(phaserUrl,{credentials:'omit'})).text();
+  const sharedPhaser=options.sharedPhaser===true;
+  const phaserCode=sharedPhaser?'':await (await fetch(phaserUrl,{credentials:'omit'})).text();
   const safeScriptJson=v=>JSON.stringify(v).replace(/</g,'\\u003c');
   const modules={
     effects:effectsSource,
@@ -101,15 +102,33 @@ export async function exportSingleHtml(project,assetUrls={},options={}) {
     runtime:runtimeSource
   };
   const bg=/^#[0-9a-fA-F]{6}$/.test(doc.background||'')?doc.background:'#181622';
+  const phaserBootstrap = sharedPhaser ? `await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Game engine transfer timed out.')), 15000);
+    const receive = event => {
+      if (event.source !== parent || event.data?.type !== 'gameforge:phaser-source' || typeof event.data.source !== 'string') return;
+      window.removeEventListener('message', receive);
+      clearTimeout(timer);
+      const blobUrl = URL.createObjectURL(new Blob([event.data.source], { type: 'text/javascript' }));
+      const script = document.createElement('script');
+      script.src = blobUrl;
+      script.onload = () => { URL.revokeObjectURL(blobUrl); window.Phaser ? resolve() : reject(new Error('Shared game engine did not initialize.')); };
+      script.onerror = () => { URL.revokeObjectURL(blobUrl); reject(new Error('Could not load the shared game engine.')); };
+      document.head.append(script);
+    };
+    window.addEventListener('message', receive);
+    parent.postMessage({ type: 'gameforge:phaser-ready' }, '*');
+  }).then(boot);` : 'await boot();';
   const html=[
     '<!doctype html>',
     '<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">',
     '<title>'+escape(doc.name)+'</title>',
+    sharedPhaser?'<meta name="gameforge-phaser" content="shared">':'',
     '<style>html,body,#game{margin:0;width:100%;height:100%;overflow:hidden;background:'+bg+'}canvas{display:block;image-rendering:pixelated}button#full{position:fixed;right:12px;bottom:12px;z-index:1;background:#212131;color:#fff;border:1px solid #63627b;border-radius:4px;padding:6px 10px;cursor:pointer;font:13px sans-serif}button#full:fullscreen{display:none}</style>',
     '</head><body><main id="game"></main><button id="full" aria-label="Toggle fullscreen">Fullscreen</button>',
     '<script id="gf-bundle" type="application/json">'+safeScriptJson({project:doc,media,modules})+'</script>',
-    '<script>'+phaserCode.replace(/<\/script/gi,'<\\/script')+'</script>',
+    sharedPhaser?'':'<script>'+phaserCode.replace(/<\/script/gi,'<\\/script')+'</script>',
     '<script>(async function(){',
+    'const boot=async()=>{',
     'const bundle=JSON.parse(document.getElementById("gf-bundle").textContent);',
     'const mk=(src)=>{const u=URL.createObjectURL(new Blob([src],{type:"text/javascript"}));return u;};',
     'const urls=[];const track=s=>{const u=mk(s);urls.push(u);return u;};',
@@ -130,6 +149,8 @@ export async function exportSingleHtml(project,assetUrls={},options={}) {
     'const runtime=createRuntime(window.Phaser,parent,bundle.project,bundle.media);',
     'document.querySelector("#full").onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();',
     'window.addEventListener("pagehide",()=>{runtime.destroy();urls.forEach(URL.revokeObjectURL);},{once:true});',
+    '};',
+    phaserBootstrap,
     '})();</script></body></html>'
   ].join('\n');
   const blob=new Blob([html],{type:'text/html;charset=utf-8'});

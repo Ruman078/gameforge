@@ -11,7 +11,8 @@ const thumbnails = {
   'top-down': '/art/cover-top-down.png'
 };
 const publicColumns = `id, title, creator_name AS creator, description, template,
-  thumbnail_path AS "thumbnailPath", published_at AS "publishedAt"`;
+  thumbnail_path AS "thumbnailPath", published_at AS "publishedAt",
+  position('name="gameforge-phaser" content="shared"' in game_html) > 0 AS "sharedPhaser"`;
 
 export class PublishedGames {
   constructor(pool) { this.pool = pool; }
