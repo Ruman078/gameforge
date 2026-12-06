@@ -11,6 +11,7 @@ import {AddHud} from './Hud.jsx';
 import {usePersistence} from './persistence.js';
 import SavedIndicator from './SavedIndicator.jsx';
 import {applyTheme} from '../lib/theme.js';
+import {assertHostedAssetSize} from '../lib/uploads.js';
 import {AccountControls} from '../ui/AppHeader.jsx';
 import './editor.css';
 const Scripts=lazy(()=>import('./Scripts.jsx'));
@@ -103,6 +104,7 @@ export default function Editor({initialProject,projectId,initialRevision=1,asset
    for(const file of files){
     const mime=fileMime(file);
     if(!allowedMimes.has(mime)||file.size>10*1024*1024)throw new Error('Choose a PNG, JPEG, WebP, MP3, OGG or WAV file under 10 MB.');
+    if(projectId)assertHostedAssetSize(file);
     let a;const url=URL.createObjectURL(file);addedUrls.current.push(url);
     if(projectId){({asset:a}=await api.uploadAsset(projectId,file))}
     else {a={id:crypto.randomUUID(),name:file.name,mime,size:file.size,createdAt:new Date().toISOString()};if(mime.startsWith('image/')){const img=new Image();img.src=url;await img.decode();a.width=img.naturalWidth;a.height=img.naturalHeight;}}

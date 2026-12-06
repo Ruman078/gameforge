@@ -78,3 +78,15 @@ Changed files:
 Moved files: none. Existing migrations and published data were not changed.
 
 Verification: `npm run build` and `npm test` passed (26 tests). The shared runtime is 1,196,122 bytes in the build; new published HTML no longer carries that code and still has the 4 MiB serverless limit as a fallback. Browser playback of the new transfer path remains a deployment/Playwright verification item.
+
+## Item 7 — Upload request limits
+
+Changed files:
+
+- `client/src/lib/uploads.js`, `client/src/lib/api.js`, `client/src/editor/Editor.jsx` — preflight single-asset and project-import request sizes and show a Vercel-specific message before sending oversized requests.
+- `server/src/presentation/projects.js`, `server/src/app.js` — reject oversized multipart/JSON bodies at 4 MiB, cap files below the multipart request ceiling, and return actionable 413 messages.
+- `tests/uploads.test.js`, `README.md` — cover the local size estimates and document that direct-to-object-storage is not configured yet.
+
+Moved files: none.
+
+Verification: `npm run build` and `npm test` passed. Large files are explicitly rejected until an object-storage upload path is configured.

@@ -71,6 +71,8 @@ The authentication client retries a failed authenticated request once after refr
 
 For Neon deployments, set the application's `DATABASE_URL` to the pooled connection string whose hostname contains `-pooler`; this is intended for web and serverless request traffic. Set `MIGRATION_DATABASE_URL` to the direct, unpooled connection string for `npm run db:migrate`. Each warm function process reuses one `pg.Pool`, capped at two connections by default (`DATABASE_POOL_MAX`, maximum five).
 
+Large direct uploads and project imports are capped at a 4 MiB request body to stay below Vercel's serverless body limit. The editor rejects individual assets above 3.9 MiB before upload and estimates the full project-import body, including multipart overhead. Larger files need to be reduced or split until a direct-to-object-storage upload service is configured.
+
 An exported **HTML5 game** needs only a static HTTP(S) server. Extract its ZIP and serve the directory containing `index.html`. An **editable project** uses a separate `.gameforge` archive format and can be imported from the project library.
 
 ## Project guides

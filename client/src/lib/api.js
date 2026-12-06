@@ -1,3 +1,5 @@
+import { assertHostedAssetSize, assertHostedImportSize } from './uploads.js';
+
 const base = (import.meta.env.VITE_API_BASE || '/api').replace(/\/$/, '');
 let accessToken = '';
 let refreshTask;
@@ -153,10 +155,10 @@ export const api = {
   saveProject(id,document,revision){return request('/projects/'+id,'PUT',{document,revision});},
   duplicateProject(id){return request('/projects/'+id+'/duplicate','POST',{});},
   deleteProject(id){return request('/projects/'+id,'DELETE');},
-  async uploadAsset(id,file){const data = new FormData();data.append('file',file);return request('/projects/'+id+'/assets','POST',data);},
+  async uploadAsset(id,file){assertHostedAssetSize(file);const data = new FormData();data.append('file',file);return request('/projects/'+id+'/assets','POST',data);},
   async assetUrl(id,assetId){return URL.createObjectURL(await request('/projects/'+id+'/assets/'+assetId+'/file','GET',undefined,{blob:true}));},
   deleteAsset(id,assetId){return request('/projects/'+id+'/assets/'+assetId,'DELETE');},
-  async importProject(document,files=[]){const data=new FormData();data.append('document',JSON.stringify(document));for(const {assetId,file} of files)data.append('files',file,assetId);return request('/projects/import','POST',data);},
+  async importProject(document,files=[]){assertHostedImportSize(document,files);const data=new FormData();data.append('document',JSON.stringify(document));for(const {assetId,file} of files)data.append('files',file,assetId);return request('/projects/import','POST',data);},
   async getPrefs(){return (await request('/auth/preferences')).preferences || {};},
   async setPrefs(preferences){return (await request('/auth/preferences','PATCH',{preferences})).preferences;},
   listVersions(id){return request('/projects/'+id+'/versions');},

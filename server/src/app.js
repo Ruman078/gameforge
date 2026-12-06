@@ -35,7 +35,7 @@ export function createApp(pool,config,dependencies={}) {
   // per warm function instance, so this is a best-effort burst guard rather
   // than an account-wide/global quota; use a shared store for strict limits.
   app.use(rateLimit({windowMs:60000,limit:1200,standardHeaders:'draft-7',legacyHeaders:false,message:{error:{code:'RATE_LIMITED',message:'Too many requests. Please retry shortly.'}}}));
-  app.use(express.json({limit:'6mb'}));
+  app.use(express.json({limit:'4mb'}));
   const auth=new Authentication(pool,config,dependencies.googleClient,dependencies.sendPasswordResetEmail), published=new PublishedGames(pool), api=Router();
   api.get('/health',async(req,res)=>{await pool.query('SELECT 1');res.json({status:'ok',database:'postgresql'});});
   api.use('/auth',authRoutes(auth,config));
@@ -48,7 +48,8 @@ export function createApp(pool,config,dependencies={}) {
   app.use((err,req,res,_next)=>{
     let error=err;
     if(err instanceof ZodError) error=invalid(err.issues.slice(0,3).map(i=>i.path.join('.')+' '+i.message).join('. '));
-    else if(err instanceof multer.MulterError || err.type==='entity.too.large') error=new ApiError(413,'UPLOAD_LIMIT','The request exceeds an upload limit.');
+    else if(err instanceof multer.MulterError && err.code==='LIMIT_FILE_SIZE') error=new ApiError(413,'UPLOAD_LIMIT','This file is too large for hosted uploads. Keep each asset below 3.9 MiB.');
+    else if(err instanceof multer.MulterError || err.type==='entity.too.large') error=new ApiError(413,'UPLOAD_LIMIT','The request exceeds the 4 MiB hosted upload limit. Reduce the file or import smaller assets.');
     else if(err.type==='entity.parse.failed') error=invalid('Invalid JSON.');
     else if(err.code==='23505') error=new ApiError(409,'ALREADY_EXISTS','This record already exists.');
     else if(['23503','23514','22P02'].includes(err.code)) error=invalid('A submitted value or reference is invalid.');

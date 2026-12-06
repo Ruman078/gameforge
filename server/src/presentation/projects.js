@@ -8,15 +8,21 @@ import { entityRoutes } from './entities.js';
 
 const revision=z.number().int().min(1);
 const name=z.string().trim().min(1).max(120);
+const hostedBodyLimit=4*1024*1024;
 function limitImport(req,res,next) {
   const length=Number(req.get('content-length'));
   if(!Number.isSafeInteger(length) || length<1) throw new ApiError(411,'LENGTH_REQUIRED','Specify a Content-Length for the project import.');
-  if(length>64*1024*1024) throw new ApiError(413,'IMPORT_TOO_LARGE','Project import exceeds 64 MiB.');
+  if(length>hostedBodyLimit) throw new ApiError(413,'IMPORT_TOO_LARGE','Project import exceeds the 4 MiB hosted request limit. Remove large assets or import a smaller project.');
+  next();
+}
+function limitAssetRequest(req,res,next) {
+  const length=Number(req.get('content-length'));
+  if(Number.isSafeInteger(length)&&length>hostedBodyLimit) throw new ApiError(413,'UPLOAD_LIMIT','This upload exceeds the 4 MiB hosted request limit. Keep each asset below 3.9 MiB.');
   next();
 }
 export function projectRoutes(projects,assets,config,published) {
   const router=Router();
-  const limits={fileSize:config.MAX_ASSET_SIZE_MB*1024*1024,fields:0,files:1,parts:2};
+  const limits={fileSize:Math.min(config.MAX_ASSET_SIZE_MB*1024*1024,hostedBodyLimit-64*1024),fields:0,files:1,parts:2};
   const upload=multer({storage:multer.memoryStorage(),limits});
   const importer=multer({storage:multer.memoryStorage(),limits:{...limits,files:256,fields:1,parts:258,fieldSize:6*1024*1024}});
   for(const field of ['id','assetId','versionId']) router.param(field,(req,res,next,value)=>{z.string().uuid().parse(value);next();});
@@ -49,7 +55,7 @@ export function projectRoutes(projects,assets,config,published) {
   router.delete('/:id/publish',async(req,res)=>res.json(await published.unpublish(req.owner,req.params.id)));
   router.use('/:id/scenes',entityRoutes(projects));
   router.get('/:id/assets',async(req,res)=>res.json({assets:await assets.list(req.owner,req.params.id)}));
-  router.post('/:id/assets',upload.single('file'),async(req,res)=>res.status(201).json({asset:await assets.upload(req.owner,req.params.id,inspectAsset(req.file))}));
+  router.post('/:id/assets',limitAssetRequest,upload.single('file'),async(req,res)=>res.status(201).json({asset:await assets.upload(req.owner,req.params.id,inspectAsset(req.file))}));
   router.get('/:id/assets/:assetId/file',async(req,res)=>{
     const row=await assets.file(req.owner,req.params.id,req.params.assetId);
     res.set({'Content-Type':row.mime_type,'Cache-Control':'private, no-store','Content-Security-Policy':"default-src 'none'; sandbox",'X-Content-Type-Options':'nosniff'});
