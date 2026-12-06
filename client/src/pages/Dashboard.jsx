@@ -16,9 +16,10 @@ function LibraryLoading({restoring}){
 }
 export default function Dashboard({user,sessionReady=true,initialProjects=null}){
  const [items,setItems]=useState(()=>initialProjects?.projects??null),[error,setError]=useState(()=>initialProjects?.error||''),[query,setQuery]=useState(''),[sort,setSort]=useState('recent'),[layout,setLayout]=useState('grid'),[menu,setMenu]=useState(''),[operation,setOperation]=useState(null),[busy,setBusy]=useState(false);
- const navigate=useNavigate(),loc=useLocation(),input=useRef(null),menuTrigger=useRef(null),menuList=useRef(null);const wizard=sessionReady&&loc.pathname.endsWith('/new');
+ const navigate=useNavigate(),loc=useLocation(),input=useRef(null),menuTrigger=useRef(null),menuList=useRef(null),returnFocusToCreate=useRef(false);const wizard=sessionReady&&loc.pathname.endsWith('/new');
  async function refresh(){try{setItems(await api.listProjects());}catch(e){setError(e.message);}}
  useEffect(()=>{if(initialProjects){if(initialProjects.projects)setItems(initialProjects.projects);setError(initialProjects.error||'');return;}if(sessionReady&&user)refresh();},[sessionReady,user?.id,initialProjects]);
+ useEffect(()=>{if(wizard||!returnFocusToCreate.current)return;returnFocusToCreate.current=false;document.querySelector('[data-create-project]')?.focus();},[wizard]);
  useEffect(()=>{
   if(!menu)return;
   const close=e=>{if(!e.target.closest('.project-menu-wrap'))setMenu('');};
@@ -43,8 +44,8 @@ export default function Dashboard({user,sessionReady=true,initialProjects=null})
   else setOperation({action,p});
  }
  function closeWizard(){
+  returnFocusToCreate.current=true;
   navigate('/projects');
-  window.requestAnimationFrame(()=>window.requestAnimationFrame(()=>document.querySelector('[data-create-project]')?.focus()));
  }
  const visible=(items||[]).filter(p=>p.name.toLowerCase().includes(query.toLowerCase())).sort((a,b)=>sort==='name'?a.name.localeCompare(b.name):sort==='created'?new Date(b.createdAt)-new Date(a.createdAt):new Date(b.updatedAt)-new Date(a.updatedAt));
  return <div className="gf-site">

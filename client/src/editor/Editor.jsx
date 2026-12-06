@@ -7,7 +7,6 @@ import {Viewport} from './Viewport.jsx';
 import {Hierarchy} from './Hierarchy.jsx';
 import Inspector from './Inspector.jsx';
 import {Assets,art} from './Assets.jsx';
-import {AddObject,ManageScenes,PreferencesDialog,ProjectSettings,Shortcuts} from './Settings.jsx';
 import {AddHud} from './Hud.jsx';
 import {usePersistence} from './persistence.js';
 import SavedIndicator from './SavedIndicator.jsx';
@@ -16,6 +15,12 @@ import {AccountControls} from '../ui/AppHeader.jsx';
 import './editor.css';
 const Scripts=lazy(()=>import('./Scripts.jsx'));
 const Preview=lazy(()=>import('../engine/Preview.jsx'));
+const loadSettings=()=>import('./Settings.jsx');
+const AddObject=lazy(()=>loadSettings().then(m=>({default:m.AddObject})));
+const ManageScenes=lazy(()=>loadSettings().then(m=>({default:m.ManageScenes})));
+const PreferencesDialog=lazy(()=>loadSettings().then(m=>({default:m.PreferencesDialog})));
+const ProjectSettings=lazy(()=>loadSettings().then(m=>({default:m.ProjectSettings})));
+const Shortcuts=lazy(()=>loadSettings().then(m=>({default:m.Shortcuts})));
 const Tiles=lazy(()=>import('./Tiles.jsx').then(m=>({default:m.Tiles})));
 const Events=lazy(()=>import('./Events.jsx').then(m=>({default:m.Events})));
 const Variables=lazy(()=>import('./Events.jsx').then(m=>({default:m.Variables})));
@@ -225,21 +230,21 @@ export default function Editor({initialProject,projectId,initialRevision=1,asset
  <footer className="gf-status"><span className={'gf-statusdot '+(!online?'offline':'')}/><span>{online?'Ready':'Offline'}</span><i/><span>{scene.name}</span><i/><span>{scene.objects.length} objects</span><span className="gf-statuscoords" ref={coords}>X 0  Y 0</span><div className="gf-spacer"/>{(!layout.showBottom||focus)&&<button onClick={()=>showTab('assets')}><Folder size={12}/>Assets</button>}<span>{zoom}%</span><i/><SavedIndicator status={status} isDirty={isDirty()} projectId={projectId} onRetry={flush}/></footer>
  {!desktopNoticeDismissed&&(
   <div className="gf-desktop-notice" role="region" aria-label="Screen size notice">
-   <div><strong>Best on desktop</strong><span>The full scene studio fits best on tablets and desktops, or play this game fullscreen now.</span></div>
+   <div><strong>Best on desktop</strong><span>On mobile, use Play for a fullscreen view.</span></div>
    <div className="gf-desktop-notice-actions"><button type="button" className="gf-primary" onClick={()=>play()}><Play size={13}/>Play</button><button type="button" onClick={()=>setDesktopNoticeDismissed(true)}>Keep editing</button></div>
   </div>
  )}
  {toast&&<div className="gf-toast" role="status">{toast}<Tool label="Dismiss message" icon={X} onClick={()=>setToast('')}/></div>}
- {dialog==='object'&&<AddObject onAdd={type=>{const anim=type==='sprite'?defaultHeroAnim(store.getState().doc):null;state.addObject(type,type==='sprite'?{texture:'hero',width:42,height:58,...(anim?{animationId:anim}:{})}:{});}} onAddHud={()=>setDialog('hud')} onClose={()=>setDialog('')}/>}
+ {dialog==='object'&&<Suspense fallback={null}><AddObject onAdd={type=>{const anim=type==='sprite'?defaultHeroAnim(store.getState().doc):null;state.addObject(type,type==='sprite'?{texture:'hero',width:42,height:58,...(anim?{animationId:anim}:{})}:{});}} onAddHud={()=>setDialog('hud')} onClose={()=>setDialog('')}/></Suspense>}
  {dialog==='hud'&&<AddHud doc={doc} store={store} onClose={()=>setDialog('')}/>}
- {dialog==='scenes'&&<ManageScenes store={store} doc={doc} scene={scene} onClose={()=>setDialog('')} onCreate={newScene} onRename={renameScene} onDelete={deleteScene}/>}
- {dialog==='project'&&<ProjectSettings store={store} doc={doc} onClose={()=>setDialog('')}/>}
- {dialog==='prefs'&&<PreferencesDialog prefs={themePrefs} layout={layout} onPrefs={updateThemePrefs} onLayout={prefs} onResetLayout={()=>{prefs(defaults);setFocus(false);view.current?.reset()}} onClose={()=>setDialog('')}/>}
+ {dialog==='scenes'&&<Suspense fallback={null}><ManageScenes store={store} doc={doc} scene={scene} onClose={()=>setDialog('')} onCreate={newScene} onRename={renameScene} onDelete={deleteScene}/></Suspense>}
+ {dialog==='project'&&<Suspense fallback={null}><ProjectSettings store={store} doc={doc} onClose={()=>setDialog('')}/></Suspense>}
+ {dialog==='prefs'&&<Suspense fallback={null}><PreferencesDialog prefs={themePrefs} layout={layout} onPrefs={updateThemePrefs} onLayout={prefs} onResetLayout={()=>{prefs(defaults);setFocus(false);view.current?.reset()}} onClose={()=>setDialog('')}/></Suspense>}
  {dialog==='variables'&&<Suspense fallback={null}><Variables store={store} doc={doc} scene={scene} onClose={()=>setDialog('')}/></Suspense>}
  {dialog==='prefabs'&&<Suspense fallback={null}><Prefabs doc={doc} scene={scene} selected={selected} store={store} onClose={()=>setDialog('')}/></Suspense>}
  {dialog==='tour'&&<Suspense fallback={null}><GuideTour onClose={()=>{dismissChecklist();setDialog('')}}/></Suspense>}
  {dialog==='versions'&&projectId&&<Suspense fallback={null}><Versions projectId={projectId} api={api} flush={flush} revision={revision} adopt={restoreVersion} onClose={()=>setDialog('')}/></Suspense>}
- {dialog==='shortcuts'&&<Shortcuts onClose={()=>setDialog('')}/>}
+ {dialog==='shortcuts'&&<Suspense fallback={null}><Shortcuts onClose={()=>setDialog('')}/></Suspense>}
  {dialog==='viewport'&&<Dialog title="Viewport settings" onClose={()=>setDialog('')}><NumberField label="Grid size" value={layout.gridSize} min={2} max={256} onChange={v=>prefs({gridSize:v})}/>{[['grid','Show grid'],['snap','Snap transforms to grid'],['colliders','Show collision bounds']].map(([k,n])=><label key={k} className="gf-inlinecheck"><input type="checkbox" checked={layout[k]} onChange={e=>prefs({[k]:e.target.checked})}/>{n}</label>)}</Dialog>}
  {publishOpen&&publishInfo&&<Dialog title="Your game is published" onClose={()=>setPublishOpen(false)}><p>Share this public link. Anyone with the link can play the exported game.</p><Field label="Public game link"><input readOnly value={publishedUrl} onFocus={e=>e.target.select()}/></Field><footer className="gf-publish-actions"><button type="button" onClick={copyPublishedLink}>{linkCopied?<CheckCheck size={14}/>:<Copy size={14}/>} {linkCopied?'Copied':'Copy link'}</button><a className="gf-primary" href={publishedUrl} target="_blank" rel="noopener noreferrer">Open game</a><button type="button" disabled={!!busy} onClick={publishCurrent}>Update published game</button><button type="button" className="gf-unpublish" disabled={!!busy} onClick={()=>{setPublishOpen(false);setConfirm({title:'Unpublish this game?',message:'The public link will stop working. You can publish it again from the editor.',label:'Unpublish',run:unpublishCurrent})}}>Unpublish</button></footer></Dialog>}
  {prompt&&<Prompt {...prompt} onClose={()=>setPrompt(null)}/>}
