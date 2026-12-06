@@ -57,21 +57,87 @@ export function populateTemplate(project, template, factory) {
     bind('Score display','COINS  {Score}',103,52,21);
   }
   if (template==='arcade') {
-    scene.backdrop='orbit';const defeat=endScene('Signal Lost','Score: {Score}   ·   Press Space to relaunch','orbit');
-    sprite('Starfighter','ship','player',640,606,65,72,{type:'dynamic',worldBounds:true,gravity:false});
-    for (let row=0;row<2;row++)for(let i=0;i<6;i++)sprite('Drone '+(row*6+i+1),'drone','drone',288+i*138,138+row*93,54,43,{type:'dynamic',gravity:false}, {velocityY:25*sy});
-    move('X','LEFT','RIGHT',440*sx);
-    move('Y','UP','DOWN',300*sy);
-    for(const [label,key,axis,v] of [['Strafe A','A','X',-440*sx],['Strafe D','D','X',440*sx],['Thrust W','W','Y',-300*sy],['Reverse S','S','Y',300*sy]]){
-      event(scene,label,{type:'keyHeld',key},[action('velocity'+axis,'player',v)]);
+    const level1=scene;
+    const level2=createScene('Nebula Gauntlet',{backdrop:'orbit',background:'#121029',gravity:0});
+    const level3=createScene('Overlord Core',{backdrop:'orbit',background:'#1b0e24',gravity:0});
+    project.scenes.push(level2,level3);
+    const victory=endScene('Sector Liberated','All 3 waves cleared! Press Space to fly again','orbit');
+    const defeat=endScene('Signal Lost','Reached Stage {Level} · Press Space to relaunch','orbit');
+    for(const end of [victory,defeat]){
+      end.events.at(-1).actions=[
+        {type:'setVariable',variable:'Score',value:0},
+        {type:'setVariable',variable:'Health',value:3},
+        {type:'setVariable',variable:'Level',value:1},
+        {type:'setVariable',variable:'Spread',value:1},
+        {type:'changeScene',sceneId:level1.id}
+      ];
     }
-    const drone={type:'sprite',name:'Incoming drone',tag:'drone',texture:'drone',width:54*sx,height:43*sy,body:{type:'dynamic',gravity:false},velocityY:72*sy};
-    event(scene,'Reinforcements',{type:'timer',seconds:1.8},[{type:'spawn',randomX:true,y:15*sy,object:drone}]);
-    event(scene,'Fire pulse',{type:'keyDown',key:'SPACE'},[{type:'spawn',target:'player',offsetY:-53*sy,object:{type:'sprite',name:'Pulse',tag:'beam',texture:'beam',width:10*sx,height:30*sy,body:{type:'dynamic',gravity:false},velocityY:-620*sy}}]);
-    event(scene,'Strike drone',{type:'overlap',a:'beam',b:'drone'},[{type:'destroy',target:'$self'},{type:'destroy',target:'$other'},{type:'addVariable',variable:'Score',value:10}]);
-    event(scene,'Hull damage',{type:'overlap',a:'player',b:'drone'},[{type:'destroy',target:'$other'},{type:'addVariable',variable:'Health',value:-1}]);
-    event(scene,'Lose signal',{type:'frame'},[{type:'changeScene',sceneId:defeat.id}],[{type:'variableLess',variable:'Health',value:1}]);
-    bind('Score display','SCORE  {Score}',110,54);bind('Hull display','HULL  {Health}',1160,54);
+    project.variables={Score:0,Health:3,Level:1,Spread:1};
+
+    const buildOrbitStage=({s,targetScore,nextScene,nextLevel,spawnRate,droneSpeed,diagChance,rows,tint})=>{
+      s.backdrop='orbit';
+      if(tint) object(s,'Sector haze','rectangle',640,360,1280,720,{color:tint,opacity:0.22,zIndex:-100});
+      const add=(name,texture,tag,x,y,w,h,body='none',props={})=>
+        object(s,name,'sprite',x,y,w,h,{texture,tag,body,...props});
+
+      add('Starfighter','ship','player',640,606,65,72,{type:'dynamic',worldBounds:true,gravity:false});
+      for(let row=0;row<rows;row++){
+        for(let i=0;i<6;i++){
+          add('Drone '+(row*6+i+1),'drone','drone',240+i*158,125+row*88,54,43,{type:'dynamic',gravity:false},{velocityY:(24+(nextLevel?0:8))*sy});
+        }
+      }
+
+      // WASD + Arrow movement in X and Y
+      event(s,'Stop X thrust',{type:'frame'},[action('velocityX','player',0)]);
+      event(s,'Stop Y thrust',{type:'frame'},[action('velocityY','player',0)]);
+      for(const [label,key,axis,v] of [
+        ['Move left','LEFT','X',-440*sx],['Strafe A','A','X',-440*sx],
+        ['Move right','RIGHT','X',440*sx],['Strafe D','D','X',440*sx],
+        ['Thrust up','UP','Y',-320*sy],['Thrust W','W','Y',-320*sy],
+        ['Reverse down','DOWN','Y',320*sy],['Reverse S','S','Y',320*sy]
+      ]){
+        event(s,label,{type:'keyHeld',key},[action('velocity'+axis,'player',v)]);
+      }
+
+      // Center blaster + Spread Triple-Laser Powerup (Spread >= 3)
+      event(s,'Fire pulse',{type:'keyDown',key:'SPACE'},[{type:'spawn',target:'player',offsetY:-53*sy,object:{type:'sprite',name:'Pulse',tag:'beam',texture:'beam',width:10*sx,height:30*sy,body:{type:'dynamic',gravity:false},velocityY:-640*sy}}]);
+      event(s,'Fire wing spread',{type:'keyDown',key:'SPACE'},[
+        {type:'spawn',target:'player',offsetX:-20*sx,offsetY:-46*sy,object:{type:'sprite',name:'Left pulse',tag:'beam',texture:'beam',width:9*sx,height:26*sy,body:{type:'dynamic',gravity:false},velocityX:-105*sx,velocityY:-620*sy}},
+        {type:'spawn',target:'player',offsetX:20*sx,offsetY:-46*sy,object:{type:'sprite',name:'Right pulse',tag:'beam',texture:'beam',width:9*sx,height:26*sy,body:{type:'dynamic',gravity:false},velocityX:105*sx,velocityY:-620*sy}}
+      ],[{type:'variableGreater',variable:'Spread',value:1}]);
+
+      // Escalating enemy spawners
+      const drone={type:'sprite',name:'Incoming drone',tag:'drone',texture:'drone',width:54*sx,height:43*sy,body:{type:'dynamic',gravity:false},velocityY:droneSpeed*sy};
+      event(s,'Reinforcements',{type:'timer',seconds:spawnRate},[{type:'spawn',randomX:true,y:15*sy,object:drone}]);
+      if(diagChance>0){
+        event(s,'Flanking raider L',{type:'timer',seconds:spawnRate*1.6},[{type:'spawn',x:60*sx,y:25*sy,object:{type:'sprite',name:'Flanker L',tag:'drone',texture:'flyer',width:52*sx,height:36*sy,body:{type:'dynamic',gravity:false},velocityX:165*sx,velocityY:(droneSpeed+25)*sy}}],[{type:'probability',value:diagChance}]);
+        event(s,'Flanking raider R',{type:'timer',seconds:spawnRate*1.6},[{type:'spawn',x:1220*sx,y:25*sy,object:{type:'sprite',name:'Flanker R',tag:'drone',texture:'flyer',width:52*sx,height:36*sy,body:{type:'dynamic',gravity:false},velocityX:-165*sx,velocityY:(droneSpeed+25)*sy}}],[{type:'probability',value:diagChance}]);
+      }
+
+      // Power-ups: Spread Blaster (3x) and Hull Repair (+1 HP)
+      event(s,'Drop triple laser power-up',{type:'timer',seconds:7.5},[{type:'spawn',randomX:true,y:18*sy,object:{type:'sprite',name:'Triple Laser Cell',tag:'powerSpread',texture:'coin',width:30*sx,height:34*sy,body:{type:'dynamic',gravity:false,sensor:true},velocityY:118*sy}}]);
+      event(s,'Drop hull shield power-up',{type:'timer',seconds:10.5},[{type:'spawn',randomX:true,y:18*sy,object:{type:'sprite',name:'Hull Repair Kit',tag:'powerShield',texture:'lantern',width:34*sx,height:38*sy,body:{type:'dynamic',gravity:false,sensor:true},velocityY:112*sy}}]);
+      event(s,'Collect triple laser',{type:'overlap',a:'player',b:'powerSpread'},[{type:'destroy',target:'$other'},{type:'setVariable',variable:'Spread',value:3},{type:'addVariable',variable:'Score',value:15}]);
+      event(s,'Collect hull repair',{type:'overlap',a:'player',b:'powerShield'},[{type:'destroy',target:'$other'},{type:'addVariable',variable:'Health',value:1},{type:'addVariable',variable:'Score',value:10}]);
+      event(s,'Cap hull health',{type:'frame'},[{type:'setVariable',variable:'Health',value:5}],[{type:'variableGreater',variable:'Health',value:5}]);
+
+      // Combat & Stage Progression
+      event(s,'Strike drone',{type:'overlap',a:'beam',b:'drone'},[{type:'destroy',target:'$self'},{type:'destroy',target:'$other'},{type:'addVariable',variable:'Score',value:10}]);
+      event(s,'Hull damage',{type:'overlap',a:'player',b:'drone'},[{type:'destroy',target:'$other'},{type:'addVariable',variable:'Health',value:-1},{type:'setVariable',variable:'Spread',value:1},{type:'cameraShake',duration:180,intensity:0.008}]);
+      const advance=nextLevel
+        ? [{type:'setVariable',variable:'Score',value:0},{type:'setVariable',variable:'Level',value:nextLevel},{type:'changeScene',sceneId:nextScene.id}]
+        : [{type:'changeScene',sceneId:nextScene.id}];
+      event(s,'Stage cleared',{type:'frame'},advance,[{type:'variableGreater',variable:'Score',value:targetScore-1}]);
+      event(s,'Lose signal',{type:'frame'},[{type:'changeScene',sceneId:defeat.id}],[{type:'variableLess',variable:'Health',value:1}]);
+
+      object(s,'Stage display','text',105,52,180,44,{text:'STAGE  {Level} / 3',fontSize:20*sy,color:'#93c5fd',fixedToCamera:true});
+      object(s,'Score display','text',640,52,290,44,{text:'SCORE  {Score} / '+targetScore,fontSize:22*sy,color:'#fff3d5',fixedToCamera:true});
+      object(s,'Hull display','text',1165,52,210,44,{text:'HULL {Health} · {Spread}x',fontSize:20*sy,color:'#c4b5fd',fixedToCamera:true});
+    };
+
+    buildOrbitStage({s:level1,targetScore:120,nextLevel:2,nextScene:level2,spawnRate:1.85,droneSpeed:74,diagChance:0,rows:2,tint:null});
+    buildOrbitStage({s:level2,targetScore:180,nextLevel:3,nextScene:level3,spawnRate:1.38,droneSpeed:112,diagChance:0.55,rows:2,tint:'#142544'});
+    buildOrbitStage({s:level3,targetScore:240,nextLevel:null,nextScene:victory,spawnRate:1.05,droneSpeed:148,diagChance:0.85,rows:3,tint:'#2c1138'});
   }
   if (template==='runner') {
     scene.backdrop='ember';
@@ -133,7 +199,7 @@ export function populateTemplate(project, template, factory) {
       {type:'spawn',x:1330*sx,y:528*sy,object:{type:'sprite',name:'Warp pipe',tag:'cactus',texture:'pipe',width:56*sx,height:84*sy,body:obBody}}
     ],[{type:'variableEquals',variable:'Wave',value:1}]);
     event(scene,'Wave · Floating ? brick row',{type:'timer',seconds:1.95},[
-      {type:'spawn',x:1330*sx,y:498*sy,object:{type:'sprite',name:'Question brick row',tag:'cactus',texture:'brick',width:114*sx,height:38*sy,body:obBody}}
+      {type:'spawn',x:1330*sx,y:445*sy,object:{type:'sprite',name:'Question brick row',tag:'brick',texture:'brick',width:114*sx,height:38*sy,body:obBody}}
     ],[{type:'variableEquals',variable:'Wave',value:2}]);
     event(scene,'Wave · Swooping ember flyer',{type:'timer',seconds:1.95},[
       {type:'spawn',x:1330*sx,y:505*sy,object:{type:'sprite',name:'Ember flyer',tag:'cactus',texture:'flyer',animationId:flyerAnim.id,width:58*sx,height:38*sy,body:obBody}}
@@ -145,7 +211,12 @@ export function populateTemplate(project, template, factory) {
     event(scene,'Advance obstacle wave',{type:'timer',seconds:1.95},[{type:'addVariable',variable:'Wave',value:1}]);
     event(scene,'Wrap obstacle wave',{type:'frame'},[{type:'setVariable',variable:'Wave',value:0}],[{type:'variableGreater',variable:'Wave',value:4}]);
 
-    event(scene,'Set trail speed',{type:'frame'},[{type:'velocityX',target:'cactus',variableValue:'Pace',factor:-1}]);
+    event(scene,'Set trail speed',{type:'frame'},[{type:'velocityX',target:'cactus',variableValue:'Pace',factor:-1},{type:'velocityX',target:'brick',variableValue:'Pace',factor:-1}]);
+    event(scene,'Hit ? brick for bonus coin',{type:'overlap',a:'player',b:'brick'},[
+      {type:'addVariable',variable:'Score',value:5},
+      {type:'spawn',target:'$other',offsetY:-28*sy,object:{type:'sprite',name:'Bonus coin',tag:'bonusCoin',texture:'coin',width:26*sx,height:30*sy,body:{type:'dynamic',gravity:true,sensor:true},velocityY:-380*sy}},
+      {type:'destroy',target:'$other'}
+    ]);
     event(scene,'Hit cactus',{type:'overlap',a:'player',b:'cactus'},[{type:'changeScene',sceneId:defeat.id}]);
     bind('Distance display','DISTANCE  {Score}',145,54);
     object(scene,'Controls guide','text',1020,692,460,40,{text:'Hold W/Space higher jump · S/↓ crouch',fontSize:16*sy,color:'#fef3c7',fixedToCamera:true});
