@@ -24,10 +24,6 @@ export function populateTemplate(project, template, factory) {
     event(s,'Play again',{type:'keyDown',key:'SPACE'},[{type:'setVariable',variable:'Score',value:0},{type:'setVariable',variable:'Health',value:3},{type:'changeScene',sceneId:scene.id}]);
     return s;
   }
-  const move=(axis,negative,positive,speed)=>{
-    event(scene,'Stop '+(axis==='X'?'horizontal':'vertical')+' movement',{type:'frame'},[action('velocity'+axis,'player',0)]);
-    for(const [key,sign] of [[negative,-1],[positive,1]]) event(scene,'Move '+key.toLowerCase(),{type:'keyHeld',key},[action('velocity'+axis,'player',sign*speed)]);
-  };
   function jump(){for(const key of ['SPACE','UP','W'])event(scene,'Jump · '+key,{type:'keyDown',key},[action('jump','player',650*sy)],[{type:'grounded',target:'player'}]);}
   project.variables={Score:0,Health:3};
   if (template==='platformer') {

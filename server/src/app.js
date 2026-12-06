@@ -42,7 +42,7 @@ export function createApp(pool,config,dependencies={}) {
   app.use('/play',playRoutes(published,config));
   app.get('/sitemap.xml',(req,res)=>sendSitemap(req,res,published,config));
   app.use((req,res,next)=>next(missing()));
-  app.use((err,req,res,next)=>{
+  app.use((err,req,res,_next)=>{
     let error=err;
     if(err instanceof ZodError) error=invalid(err.issues.slice(0,3).map(i=>i.path.join('.')+' '+i.message).join('. '));
     else if(err instanceof multer.MulterError || err.type==='entity.too.large') error=new ApiError(413,'UPLOAD_LIMIT','The request exceeds an upload limit.');
