@@ -127,7 +127,7 @@ export function createRuntime(Phaser,parent,source,urls={},options={}) {
         },
         transition:id=>{if(this.leaving||!allScenes.some(s=>s.id===id))return;this.leaving=true;this.sound.stopAll();this.scene.start(id);},
         playSound:(id,cfg)=>{if(this.cache.audio.exists('asset:'+id))this.sound.play('asset:'+id,{volume:bounded(cfg?.volume,0,1,1),loop:!!cfg?.loop});},
-        stopSound:id=>this.sound.stopByKey('asset:'+id),animate:(e,id)=>{if(e.view.anims&&this.anims.exists(id)){e.view.play(id);e.view.setDisplaySize(Math.max(1,number(e.def.width,32)*Math.abs(number(e.def.scaleX,1))),Math.max(1,number(e.def.height,32)*Math.abs(number(e.def.scaleY,1))));}},
+        stopSound:id=>this.sound.stopByKey('asset:'+id),animate:(e,id)=>{const anim=project.animations?.find(item=>item.id===id);if(anim)this.ensureAnim(anim);if(e.view.anims&&this.anims.exists(id)){e.view.play(id,true);e.view.setDisplaySize(Math.max(1,number(e.def.width,32)*Math.abs(number(e.def.scaleX,1))),Math.max(1,number(e.def.height,32)*Math.abs(number(e.def.scaleY,1))));}},
         follow,
         cameraEffect:a=>{
           const ms=bounded(a.duration,16,10000,400);
@@ -151,6 +151,7 @@ export function createRuntime(Phaser,parent,source,urls={},options={}) {
         else if(act==='audio'&&o.hud?.assetId)host.playSound(o.hud.assetId);
       }):null;
       this.events.once('shutdown',()=>{this.hud?.destroy();this.hud=null;});
+      for(const anim of project.animations||[])this.ensureAnim(anim);
       for(const obj of data.objects)this.addEntity(obj);
       this.hud?.draw(this.worldVariables,false);
       camera.setZoom(bounded(settings.zoom,.125,8,1));
@@ -288,33 +289,35 @@ export function createRuntime(Phaser,parent,source,urls={},options={}) {
       if(obj.animationId){
         const a=project.animations.find(a=>a.id===obj.animationId);
         if(a&&view.anims){
-          if(!this.anims.exists(a.id)){
-            let frames=[];
-            if(a.sheet&&(a.assetId||a.texture)){
-              const baseKey=a.assetId?'asset:'+a.assetId:'tex:'+a.texture;
-              const sheetKey='sheet:'+a.id;
-              if(this.textures.exists(baseKey)){
-                if(!this.textures.exists(sheetKey)){
-                  this.textures.addSpriteSheet(sheetKey,this.textures.get(baseKey).getSourceImage(),{
-                    frameWidth:Math.max(1,number(a.frameWidth,32)),
-                    frameHeight:Math.max(1,number(a.frameHeight,32)),
-                    margin:Math.max(0,number(a.margin,0)),
-                    spacing:Math.max(0,number(a.spacing,0))
-                  });
-                }
-                const tex=this.textures.get(sheetKey);
-                const indices=(a.frames||[]).map(f=>Number.isInteger(f.frame)?f.frame:0).filter(n=>tex.has(n));
-                if(indices.length)frames=this.anims.generateFrameNumbers(sheetKey,{frames:indices});
-              }
-            }else{
-              frames=(a.frames||[]).map(f=>({key:f.assetId?'asset:'+f.assetId:'tex:'+f.texture})).filter(f=>this.textures.exists(f.key));
-            }
-            if(frames.length)this.anims.create({key:a.id,frames,frameRate:Math.max(1,number(a.fps,8)),repeat:a.loop===false?0:-1});
-          }
+          this.ensureAnim(a);
           if(this.anims.exists(a.id)){view.play(a.id);view.setDisplaySize(w,h);}
         }
       }
       return e;
+    }
+    ensureAnim(a) {
+      if(!a||this.anims.exists(a.id))return;
+      let frames=[];
+      if(a.sheet&&(a.assetId||a.texture)){
+        const baseKey=a.assetId?'asset:'+a.assetId:'tex:'+a.texture;
+        const sheetKey='sheet:'+a.id;
+        if(this.textures.exists(baseKey)){
+          if(!this.textures.exists(sheetKey)){
+            this.textures.addSpriteSheet(sheetKey,this.textures.get(baseKey).getSourceImage(),{
+              frameWidth:Math.max(1,number(a.frameWidth,32)),
+              frameHeight:Math.max(1,number(a.frameHeight,32)),
+              margin:Math.max(0,number(a.margin,0)),
+              spacing:Math.max(0,number(a.spacing,0))
+            });
+          }
+          const tex=this.textures.get(sheetKey);
+          const indices=(a.frames||[]).map(f=>Number.isInteger(f.frame)?f.frame:0).filter(n=>tex.has(n));
+          if(indices.length)frames=this.anims.generateFrameNumbers(sheetKey,{frames:indices});
+        }
+      }else{
+        frames=(a.frames||[]).map(f=>({key:f.assetId?'asset:'+f.assetId:'tex:'+f.texture})).filter(f=>this.textures.exists(f.key));
+      }
+      if(frames.length)this.anims.create({key:a.id,frames,frameRate:Math.max(1,number(a.fps,8)),repeat:a.loop===false?0:-1});
     }
     removeEntity(e) {
       this.scripts?.removed(e);

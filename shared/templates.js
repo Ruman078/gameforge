@@ -88,6 +88,9 @@ export function populateTemplate(project, template, factory) {
       ];
     }
     project.variables={Score:0,Health:3,Level:1};
+    const idleAnim={id:'vale-scout-idle',name:'Scout idle',fps:3,loop:true,sheet:true,texture:'hero-sheet',frameWidth:16,frameHeight:22,margin:0,spacing:0,frames:[{frame:0},{frame:1}]};
+    const walkAnim={id:'vale-scout-walk',name:'Scout walk',fps:10,loop:true,sheet:true,texture:'hero-sheet',frameWidth:16,frameHeight:22,margin:0,spacing:0,frames:[{frame:2},{frame:0},{frame:3},{frame:0}]};
+    project.animations.push(idleAnim,walkAnim);
 
     const buildValeLevel=({s,targetCount,scoutSpeed,nextScene,nextLevel,boulders,lanterns,enemies,hintText,shadeColor,shadeOpacity})=>{
       s.backdrop='vale';
@@ -118,24 +121,32 @@ export function populateTemplate(project, template, factory) {
         particles:{rate:8,lifetime:1400,speed:26,direction:-90,spread:120,gravity:-10,tint:'#85f2cc',scale:0.9,opacity:0.75,areaWidth:44,areaHeight:40,maxParticles:18,playing:true}
       });
 
-      addSprite('Willow scout','hero','player',255,524,40,56,{type:'dynamic',worldBounds:true,gravity:false});
+      addSprite('Willow scout','hero','player',255,524,40,56,{type:'dynamic',worldBounds:true,gravity:false},{animationId:idleAnim.id});
       for(const enemy of enemies){
         addSprite(enemy.name,enemy.texture||'slime','enemy',enemy.x,enemy.y,enemy.w||48,enemy.h||34,
           {type:'dynamic',gravity:false,bounce:1,worldBounds:true},
           {velocityX:(enemy.vx||0)*sx,velocityY:(enemy.vy||0)*sy});
       }
 
-      // WASD + Arrow keys movement
+      // WASD + Arrow keys movement + idle/walk animation & facing
       event(s,'Stop horizontal movement',{type:'frame'},[action('velocityX','player',0)]);
       event(s,'Stop vertical movement',{type:'frame'},[action('velocityY','player',0)]);
-      for(const [keys,axis,sign] of [
-        [['LEFT','A'],'velocityX',-1],
-        [['RIGHT','D'],'velocityX',1],
-        [['UP','W'],'velocityY',-1],
-        [['DOWN','S'],'velocityY',1]
+      event(s,'Scout idle animation',{type:'frame'},[{type:'playAnimation',target:'player',animationId:idleAnim.id}],[
+        {type:'keyHeld',key:'LEFT',negate:true},{type:'keyHeld',key:'RIGHT',negate:true},
+        {type:'keyHeld',key:'UP',negate:true},{type:'keyHeld',key:'DOWN',negate:true},
+        {type:'keyHeld',key:'A',negate:true},{type:'keyHeld',key:'D',negate:true},
+        {type:'keyHeld',key:'W',negate:true},{type:'keyHeld',key:'S',negate:true}
+      ]);
+      for(const [keys,axis,sign,flip] of [
+        [['LEFT','A'],'velocityX',-1,true],
+        [['RIGHT','D'],'velocityX',1,false],
+        [['UP','W'],'velocityY',-1,null],
+        [['DOWN','S'],'velocityY',1,null]
       ]){
         for(const key of keys){
-          event(s,'Move '+key.toLowerCase(),{type:'keyHeld',key},[action(axis,'player',sign*scoutSpeed)]);
+          const acts=[action(axis,'player',sign*scoutSpeed),{type:'playAnimation',target:'player',animationId:walkAnim.id}];
+          if(flip!==null)acts.push({type:'flip',target:'player',flipX:flip});
+          event(s,'Move '+key.toLowerCase(),{type:'keyHeld',key},acts);
         }
       }
 
