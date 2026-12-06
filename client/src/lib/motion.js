@@ -1,10 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 
-export function prefersReducedMotion() {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
 export function useReducedMotion() {
   const [reduced, setReduced] = useState(false);
 

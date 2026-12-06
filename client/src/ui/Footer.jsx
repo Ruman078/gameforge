@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Logo } from './Common.jsx';
 
-export function Footer() {
+function Footer() {
   return (
     <footer className="gf-footer" aria-label="Site footer">
       <div className="footer-brand">

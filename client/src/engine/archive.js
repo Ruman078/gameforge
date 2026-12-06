@@ -4,7 +4,7 @@ import JSZip from 'jszip';
 import { remapIdentifiers } from '../../../shared/game.js';
 
 const MiB=1024*1024, maxArchive=64*MiB, maxAsset=10*MiB, maxJson=4*MiB, maxEntries=196;
-export const mediaExtensions={'image/png':'png','image/jpeg':'jpg','image/webp':'webp','image/gif':'gif','audio/mpeg':'mp3','audio/ogg':'ogg','audio/wav':'wav','audio/x-wav':'wav'};
+const mediaExtensions={'image/png':'png','image/jpeg':'jpg','image/webp':'webp','image/gif':'gif','audio/mpeg':'mp3','audio/ogg':'ogg','audio/wav':'wav','audio/x-wav':'wav'};
 function requireIt(ok, message){if(!ok)throw new Error(message);}
 const safeId=id=>typeof id==='string' && /^[a-zA-Z0-9_-]{1,100}$/.test(id);
 function preflight(bytes){

@@ -1,7 +1,7 @@
 // Rules contain data only. This module never evaluates project text as JavaScript.
 const own = (record, key) => Object.prototype.hasOwnProperty.call(record, key);
 const validVariable = key => typeof key==='string' && key.length<=100 && !['__proto__','constructor','prototype'].includes(key);
-export function matches(entity, selector) {
+function matches(entity, selector) {
   return !!entity && (entity.id===selector || !!selector && entity.def.tag===selector);
 }
 export function bindText(value, variables) {

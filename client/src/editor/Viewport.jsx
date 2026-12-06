@@ -7,12 +7,12 @@ import { TilemapView } from './TilemapView.jsx';
 import { EmitterArt, CameraFrame } from './Effects.jsx';
 import { HudArtwork } from './Hud.jsx';
 
-export const worldPoint = (x, y, bounds, camera) => ({
+const worldPoint = (x, y, bounds, camera) => ({
   x: (x - bounds.left - camera.x) / camera.scale,
   y: (y - bounds.top - camera.y) / camera.scale
 });
 
-export const quantize = (value, step, enabled) =>
+const quantize = (value, step, enabled) =>
   enabled ? Math.round(value / step) * step : Math.round(value * 100) / 100;
 
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
@@ -20,7 +20,7 @@ const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
 const WEBP_BACKDROPS = new Set(['hollow', 'ember-sky', 'orbit-sky', 'vale']);
 const TILE_TEXTURES = new Set(['ground', 'sand', 'platform', 'brick']);
 
-export function SceneArt({ object: o, assetUrls = {}, variables = {} }) {
+function SceneArt({ object: o, assetUrls = {}, variables = {} }) {
   const src = assetUrls[o.assetId] || (o.texture ? textureUrl(o.texture) : null);
   if (o.type === 'hud' && o.hud) return <HudArtwork object={o} variables={variables} source={src} />;
   if (o.type === 'emitter') return <EmitterArt object={o} src={src} />;

@@ -30,7 +30,7 @@ export function publicGameRoutes(published) {
   return router;
 }
 
-export function playPageHtml(game, id, config) {
+function playPageHtml(game, id, config) {
   const title = escapeHtml(game.title);
   const creator = escapeHtml(game.creator);
   const description = escapeHtml(game.description || `Play ${game.title} by ${game.creator} in your browser.`);

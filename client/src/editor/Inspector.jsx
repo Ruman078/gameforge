@@ -21,7 +21,7 @@ import { Field, NumberField } from './controls.jsx';
 import { ObjectIcon } from './Hierarchy.jsx';
 import { prefabFor } from '../../../shared/prefabs.js';
 
-export function Section({ title, icon: Icon, children, startOpen = true }) {
+function Section({ title, icon: Icon, children, startOpen = true }) {
   return (
     <details className="gf-section" open={startOpen || undefined}>
       <summary><Icon size={13} /><strong>{title}</strong><ChevronDown size={12} /></summary>

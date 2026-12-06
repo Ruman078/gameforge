@@ -1,21 +1,21 @@
 import { populateTemplate } from './templates.js';
 import { particlePreset } from './effects.js';
 
-export const textureNames = ['hollow','hero','hero-sheet','coin','ground','platform','slime','portal','tree','orbit','ember','sand','ship','drone','beam','cactus','pillar','pipe','brick','flyer','flyer-sheet','vale','lantern','boulder','beacon'];
+const textureNames = ['hollow','hero','hero-sheet','coin','ground','platform','slime','portal','tree','orbit','ember','sand','ship','drone','beam','cactus','pillar','pipe','brick','flyer','flyer-sheet','vale','lantern','boulder','beacon'];
 export function textureUrl(texture) {
   if (!textureNames.includes(texture)) return '';
   const name = ['orbit', 'ember'].includes(texture) ? texture + '-sky' : texture;
   return '/art/' + name + '.png';
 }
 export const templateKinds = ['empty', 'platformer', 'arcade', 'runner', 'top-down'];
-export const templates = [
+const templates = [
   {id:'platformer', name:'Mosslight Hollow', gameType:'Platformer', description:'Run, jump and collect coins in a mountain forest.'},
   {id:'arcade', name:'Orbit Breaker', gameType:'Arcade', description:'Pilot a starfighter through an incoming drone wave.'},
   {id:'runner', name:'Ember Run', gameType:'Endless runner', description:'Leap over desert cacti as the pace builds.'},
   {id:'top-down', name:'Lantern Vale', gameType:'Top-down', description:'Brave three escalating valley stages, dodge patrolling foes, and light the shrine.'},
   {id:'empty', name:'Empty 2D', gameType:'Empty', description:'Start with one empty scene.'},
 ];
-export const uid = () => globalThis.crypto.randomUUID();
+const uid = () => globalThis.crypto.randomUUID();
 export function createScene(name='Scene 1', overrides={}) {
   return {id:uid(),name,background:'#28273a',backdrop:null,gravity:950,objects:[],events:[],variables:{},...overrides};
 }

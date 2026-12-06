@@ -1,7 +1,7 @@
 import React,{useEffect,useState} from 'react';
 import {Layers,Plus,Search,Box,Image as ImageIcon,Square,Circle,Type,Eye,EyeOff,Lock,Unlock,ChevronDown,ChevronRight,Clapperboard,Shapes,MoreHorizontal,LayoutTemplate,Volume2,Zap,Sparkles} from 'lucide-react';
 import {Tool,Menu} from './controls.jsx';
-export const typeIcons={emitter:Sparkles,sprite:ImageIcon,text:Type,circle:Circle,rectangle:Square,hud:LayoutTemplate,empty:Box,audio:Volume2,trigger:Zap};
+const typeIcons={emitter:Sparkles,sprite:ImageIcon,text:Type,circle:Circle,rectangle:Square,hud:LayoutTemplate,empty:Box,audio:Volume2,trigger:Zap};
 export function ObjectIcon({object,size=14}){const Icon=typeIcons[object.type]||Box;return <Icon size={size} className={'gf-icon-'+(object.tag||object.type)}/>}
 export function Hierarchy({scene,doc,selected,store,onAdd,onSceneChange,onSceneMenu,onRename,onPrefab}){
  const [search,setSearch]=useState(''),[fold,setFold]=useState({}),[context,setContext]=useState(null);

@@ -62,7 +62,6 @@ function Reveal({ as: Component = 'div', className = '', children, staggerMs = 0
   );
 }
 
-export { Footer };
 
 export default function Home({ user }) {
   const [preview, setPreview] = useState(null);

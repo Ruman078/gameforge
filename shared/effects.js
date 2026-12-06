@@ -26,7 +26,7 @@ export function readEmitter(input={}) {
   if(/^#[\da-f]{6}$/i.test(input.tint))config.tint=input.tint;
   return config;
 }
-export const cameraLimits={zoom:[.125,8],smoothing:[.01,1],centerX:[-65536,65536],centerY:[-65536,65536]};
+const cameraLimits={zoom:[.125,8],smoothing:[.01,1],centerX:[-65536,65536],centerY:[-65536,65536]};
 export const effectActions={particleStart:'Start emitter',particleStop:'Stop emitter',particleBurst:'Emit particle burst',
   cameraShake:'Shake camera',cameraFadeIn:'Fade camera in',cameraFadeOut:'Fade camera out'};
 

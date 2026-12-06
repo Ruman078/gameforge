@@ -29,7 +29,7 @@ export const art = [
   texture, name, width, height, swatch, tag, body, mime: 'image/png'
 }));
 
-export const imageAccept = 'image/png,image/jpeg,image/webp,audio/mpeg,audio/ogg,audio/wav,audio/x-wav';
+const imageAccept = 'image/png,image/jpeg,image/webp,audio/mpeg,audio/ogg,audio/wav,audio/x-wav';
 
 function sizeLabel(n) {
   return n < 1024 ? n + ' B' : n < 1048576 ? Math.round(n / 1024) + ' KB' : (n / 1048576).toFixed(1) + ' MB';
