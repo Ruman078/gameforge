@@ -36,7 +36,9 @@ async function request(path, method = 'GET', payload, options = {}) {
   const headers = {'X-GameForge-Request': '1'};
   if (accessToken) headers.Authorization = 'Bearer ' + accessToken;
   let body = payload;
-  if (payload !== undefined && !(payload instanceof FormData)) {
+  if (options.raw && payload !== undefined) {
+    headers['Content-Type'] = payload.type || options.contentType || 'application/octet-stream';
+  } else if (payload !== undefined && !(payload instanceof FormData)) {
     headers['Content-Type'] = 'application/json';
     body = JSON.stringify(payload);
   }
@@ -60,6 +62,10 @@ export const api = {
   async logout(){await request('/auth/logout','POST',{});session(null);},
   async listProjects(){return (await request('/projects?limit=100')).projects;},
   getProject(id){return request('/projects/'+id);},
+  getPublishedGame(id){return request('/projects/'+id+'/publish');},
+  publishGame(id,html){return request('/projects/'+id+'/publish','PUT',html,{raw:true});},
+  unpublishGame(id){return request('/projects/'+id+'/publish','DELETE');},
+  getPublicGame(id){return request('/public/games/'+id);},
   createProject(document){return request('/projects','POST',{document});},
   saveProject(id,document,revision){return request('/projects/'+id,'PUT',{document,revision});},
   duplicateProject(id){return request('/projects/'+id+'/duplicate','POST',{});},

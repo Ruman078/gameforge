@@ -1,0 +1,7 @@
+import { getPublishedContext } from '../server/src/infrastructure/published-context.js';
+import { sendPlayPage } from '../server/src/presentation/play.js';
+
+export default function handler(req,res) {
+  const {config,published} = getPublishedContext();
+  return sendPlayPage(req,res,published,config,req.query?.id);
+}

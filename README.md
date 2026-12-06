@@ -2,7 +2,7 @@
 
 Imagine. Build. Play.
 
-GameForge is a browser-based 2D game studio. Design a scene in React, set object properties in the inspector, add no-code gameplay rules, test with Phaser, and export a playable HTML5 ZIP. Account projects and uploaded binaries live in PostgreSQL. Guest editing uses browser memory.
+GameForge is a browser-based 2D game studio. Design a scene in React, set object properties in the inspector, add no-code gameplay rules, test with Phaser, and export a playable HTML5 game or ZIP. Signed-in creators can publish a standalone game snapshot from a saved project and unpublish it later. Account projects and uploaded binaries live in PostgreSQL. Guest editing uses browser memory.
 
 ## Open the studio
 

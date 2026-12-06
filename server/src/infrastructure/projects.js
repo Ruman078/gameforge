@@ -5,7 +5,8 @@ import { transaction } from './database.js';
 
 const summary = `id, metadata->>'name' AS name, metadata->>'description' AS description,
   metadata->>'gameType' AS "gameType", metadata->>'template' AS template,
-  metadata->>'thumbnail' AS thumbnail, created_at AS "createdAt", updated_at AS "updatedAt", revision`;
+  metadata->>'thumbnail' AS thumbnail, created_at AS "createdAt", updated_at AS "updatedAt", revision,
+  EXISTS(SELECT 1 FROM published_games WHERE project_id=projects.id) AS "isPublished"`;
 const stamp = 'id, revision, updated_at AS "updatedAt",created_at AS "createdAt"';
 
 export async function owned(client, owner, id, lock=false) {

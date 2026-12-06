@@ -169,6 +169,31 @@ test('account preferences, password rotation, confirmed account deletion',async(
   await privateReq('delete','/auth/account',changed).send({password:next,confirm:'DELETE'}).expect(204);
   await privateReq('get','/auth/me',changed).expect(401);
 });
+test('publishing is owner-only, serves isolated standalone HTML, adds real sitemap URLs and unpublishes',async()=>{
+  const html='<!doctype html><html><body><main id="game"></main><script id="gf-bundle" type="application/json">{"project":{},"media":{},"modules":{}}</script></body></html>';
+  const outsider=(await api.post('/api/auth/register').send({email:second,username:'Another Creator',password})).body;
+  await privateReq('get',path()+'/publish').expect(200).then(result=>assert.equal(result.body.published,false));
+  await privateReq('put',path()+'/publish',outsider).set('Content-Type','text/html').send(html).expect(404);
+  await privateReq('put',path()+'/publish').set('Content-Type','text/html').send('<!doctype html><p>not an export</p>').expect(400);
+  const saved=(await privateReq('put',path()+'/publish').set('Content-Type','text/html').send(html).expect(200)).body;
+  assert.equal(saved.published,true);assert.notEqual(saved.id,original.id);assert.equal(saved.creator,owner.user.username);
+  const library=(await privateReq('get',projects).expect(200)).body.projects.find(p=>p.id===original.id);
+  assert.equal(library.isPublished,true);
+  const metadata=(await api.get('/api/v1/public/games/'+saved.id).expect(200)).body.game;
+  assert.equal(metadata.title,document.name);assert.equal(metadata.creator,owner.user.username);
+  const page=await api.get('/play/'+saved.id).expect(200);
+  assert.match(page.text,/<h1>Queen&#39;s Hollow<\/h1>/);assert.match(page.text,/Created by <strong>Test Creator<\/strong>/);
+  assert.match(page.text,/property="og:image"/);assert.match(page.text,/name="twitter:card"/);assert.match(page.text,/href="\/templates">Make your own/);
+  assert.match(page.text,/sandbox="allow-scripts allow-pointer-lock"/);assert.match(page.headers['cache-control'],/no-store/);
+  const game=await api.get('/play/'+saved.id+'/game').expect(200);
+  assert.equal(game.text,html);assert.match(game.headers['content-security-policy'],/sandbox allow-scripts allow-pointer-lock/);assert.match(game.headers['content-security-policy'],/connect-src 'none'/);
+  const sitemap=await api.get('/sitemap.xml').expect(200);assert.match(sitemap.text,new RegExp('/play/'+saved.id));
+  await api.get('/api/public/games/'+saved.id).expect(200);
+  await privateReq('delete',path()+'/publish').expect(200);
+  await privateReq('get',projects).expect(200).then(result=>assert.equal(result.body.projects.find(p=>p.id===original.id).isPublished,false));
+  await api.get('/play/'+saved.id).expect(404);await api.get('/play/'+saved.id+'/game').expect(404);
+  const updatedSitemap=await api.get('/sitemap.xml').expect(200);assert.doesNotMatch(updatedSitemap.text,new RegExp('/play/'+saved.id));
+});
 test('scene and object endpoints share the aggregate revision and roll back a partially invalid batch',async()=>{
   const draft=createProject({name:'Entity API',template:'empty'});
   const created=(await privateReq('post',projects).send({document:draft}).expect(201)).body;

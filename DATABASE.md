@@ -15,6 +15,7 @@ PostgreSQL stores account credentials, authenticated sessions, editor preference
 | events | Composite project, scene and position | Ordered trigger, conditions, actions and execution options |
 | assets | UUID, belongs to one project | Name, MIME, length, dimensions, SHA-256 and original BYTEA contents |
 | project_versions | UUID, belongs to one project | Named revision, full JSONB snapshot and creation time |
+| published_games | Stable public UUID, unique project, belongs to the same user | Public title/creator metadata, whitelisted thumbnail, standalone HTML snapshot, byte count, SHA-256 and publication timestamp |
 
 Project metadata contains project settings, variables, animations, scripts and the asset manifest. The scene settings omit object and event arrays. Child rows provide these arrays when the repository reconstructs a document. A composite deferred foreign key ties each project's startup scene to its own scenes. Another composite deferred foreign key constrains every parent object to the same project and scene. The domain validator rejects parent cycles, missing scripts and duplicate entity identifiers.
 
@@ -23,6 +24,8 @@ The project owner is checked inside database transactions. API updates acquire a
 Uploading immutable binary content does not increment a project revision. The next document save attaches its metadata and references. Downloads join to the project's owner. Asset removal checks the current scene, metadata, events and historical snapshots for references. Project deletion cascades to all child records and binary files. Account deletion cascades to that user's projects, preferences and sessions.
 
 Migration `002_google_identity.sql` permits passwordless Google accounts, stores a unique Google subject, and enforces that each account has either a password hash or a Google identity. Run `npm run db:migrate` before starting the updated API. Existing password accounts retain their password and can be linked after a verified Google sign-in with the same email.
+
+Migration `004_published_games.sql` stores the actual standalone HTML snapshot in PostgreSQL with a 4 MiB size constraint. Deleting the owning project or account cascades to its publication. The game is served only through the public sandboxed play route; the library project remains owner-scoped.
 
 ## Provisioning
 

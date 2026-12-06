@@ -7,9 +7,11 @@ import { ZodError } from 'zod';
 import { Authentication } from './application/authentication.js';
 import { Projects } from './infrastructure/projects.js';
 import { Assets } from './infrastructure/assets.js';
+import { PublishedGames } from './infrastructure/published-games.js';
 import { ApiError, invalid, missing } from './domain/errors.js';
 import { authRoutes, requireAuth } from './presentation/auth.js';
 import { projectRoutes } from './presentation/projects.js';
+import { playRoutes, publicGameRoutes, sendSitemap } from './presentation/play.js';
 
 export function createApp(pool,config,dependencies={}) {
   const app=express();
@@ -31,11 +33,14 @@ export function createApp(pool,config,dependencies={}) {
   });
   app.use(rateLimit({windowMs:60000,limit:1200,standardHeaders:'draft-7',legacyHeaders:false,message:{error:{code:'RATE_LIMITED',message:'Too many requests. Please retry shortly.'}}}));
   app.use(express.json({limit:'6mb'}));
-  const auth=new Authentication(pool,config,dependencies.googleClient,dependencies.sendPasswordResetEmail), api=Router();
+  const auth=new Authentication(pool,config,dependencies.googleClient,dependencies.sendPasswordResetEmail), published=new PublishedGames(pool), api=Router();
   api.get('/health',async(req,res)=>{await pool.query('SELECT 1');res.json({status:'ok',database:'postgresql'});});
   api.use('/auth',authRoutes(auth,config));
-  api.use('/projects',requireAuth(auth),projectRoutes(new Projects(pool),new Assets(pool),config));
+  api.use('/projects',requireAuth(auth),projectRoutes(new Projects(pool),new Assets(pool),config,published));
+  api.use('/public/games',publicGameRoutes(published));
   app.use(['/api/v1','/api'],api);
+  app.use('/play',playRoutes(published,config));
+  app.get('/sitemap.xml',(req,res)=>sendSitemap(req,res,published,config));
   app.use((req,res,next)=>next(missing()));
   app.use((err,req,res,next)=>{
     let error=err;

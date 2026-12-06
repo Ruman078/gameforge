@@ -843,6 +843,20 @@
   background: var(--gf-accent);
 }
 
+.gf-published-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 4px;
+  padding: 2px 7px;
+  border: 1px solid color-mix(in srgb, var(--gf-accent) 35%, transparent);
+  border-radius: 999px;
+  color: var(--gf-accent-strong, var(--gf-accent));
+  background: color-mix(in srgb, var(--gf-accent) 10%, transparent);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
 .project-data p {
   color: var(--gf-text-muted);
 }

@@ -6,6 +6,7 @@
 - Preserved the static hero image as the LCP candidate and used a canvas to display video frames without introducing a later video LCP candidate.
 - Verified both video files decode, checked that reduced-motion mode requests no video, and compared mobile Lighthouse: LCP 1,881 ms before / 1,883 ms after, performance 100 both, CLS 0 both.
 - Added Resend-backed password reset request and confirmation endpoints with HMAC-digested, 20-minute, single-use PostgreSQL tokens, session revocation, validated reset pages, and no-index static recovery routes. Recovery stays hidden until the server has provider credentials and a sender configured.
+- Added owner-controlled publishing of the actual single-file HTML5 export, public `/play/:id` pages with per-game OG/Twitter metadata, a sandboxed game iframe, share/open/unpublish controls, Library badges and sitemap entries sourced from PostgreSQL. No views or featured games are fabricated.
 
 ## 0.3.0
 

@@ -76,6 +76,10 @@ Google Identity Services runs in the browser only to render Google's official bu
 
 The editor debounces edits and serializes saves. An edit arriving during a request is sent against the next revision. A stale revision stops autosave and preserves the local document for export. Authenticated assets are read through ownership-checked endpoints and displayed using session-scoped object URLs.
 
+## Public game publishing
+
+The editor flushes the latest saved project, uses the existing single-file HTML5 exporter, and sends that binary HTML as `text/html` to the owner-protected publish endpoint. PostgreSQL stores a capped standalone snapshot and the project title, creator name, template and a whitelisted cover thumbnail. `/play/:id` emits the per-game HTML document and SEO metadata; the raw game is served from a separate `/play/:id/game` endpoint inside an iframe without `allow-same-origin`. A restrictive CSP allows the exported inline bundle and its Blob modules while blocking external network requests. Unpublishing deletes the public snapshot. Project-list badges and the sitemap query live PostgreSQL publication rows; no fabricated counts or sample listings are used.
+
 ## Preview, export and script execution
 
 1. Preview clones the project, resolves media URLs and creates one Phaser game. A scene registers its physics contacts, keyboard listeners and event interpreter on entry.

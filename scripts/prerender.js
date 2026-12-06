@@ -140,6 +140,8 @@ try {
   }).replace('<div id="root"><!--app-html--></div>', `<div id="root">${notFoundHtml}</div>`);
   fs.writeFileSync(path.join(distDir, '404.html'), final404, 'utf8');
   console.log(`Prerendered dist/404.html (${Math.round(Buffer.byteLength(final404) / 1024)} KB)`);
+  // Sitemap output is served dynamically so it can include only currently published games.
+  fs.rmSync(path.join(distDir, 'sitemap.xml'), { force: true });
 } finally {
   await vite.close();
 }

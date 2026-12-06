@@ -15,7 +15,7 @@ export async function serveTest(){
   const pool=openPool(config);
   await migrate(pool);
   const api=createApp(pool,config);
-  app.use((req,res,next)=>req.path.startsWith('/api/')?api(req,res,next):next());
+  app.use((req,res,next)=>req.path.startsWith('/api/')||req.path.startsWith('/play/')||req.path==='/sitemap.xml'?api(req,res,next):next());
   const dist=fileURLToPath(new URL('../client/dist',import.meta.url));
   app.use(express.static(dist));app.get('/{*path}',(req,res)=>res.sendFile(dist+'/index.html'));
   return {base,pool,async stop(){await close(server);await pool.end();}};

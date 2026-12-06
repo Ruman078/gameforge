@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import express from 'express';
 import multer from 'multer';
 import { z } from 'zod';
 import { ApiError, invalid } from '../domain/errors.js';
@@ -13,7 +14,7 @@ function limitImport(req,res,next) {
   if(length>64*1024*1024) throw new ApiError(413,'IMPORT_TOO_LARGE','Project import exceeds 64 MiB.');
   next();
 }
-export function projectRoutes(projects,assets,config) {
+export function projectRoutes(projects,assets,config,published) {
   const router=Router();
   const limits={fileSize:config.MAX_ASSET_SIZE_MB*1024*1024,fields:0,files:1,parts:2};
   const upload=multer({storage:multer.memoryStorage(),limits});
@@ -40,6 +41,12 @@ export function projectRoutes(projects,assets,config) {
   router.patch('/:id',async(req,res)=>res.json(await projects.rename(req.owner,req.params.id,revision.parse(req.body?.revision),name.parse(req.body?.name))));
   router.post('/:id/duplicate',async(req,res)=>res.status(201).json(await projects.duplicate(req.owner,req.params.id,name.optional().parse(req.body?.name))));
   router.delete('/:id',async(req,res)=>{await projects.remove(req.owner,req.params.id);res.sendStatus(204);});
+  router.get('/:id/publish',async(req,res)=>res.json(await published.status(req.owner,req.params.id)));
+  router.put('/:id/publish',express.raw({type:'text/html',limit:'4mb'}),async(req,res)=>{
+    if(!Buffer.isBuffer(req.body) || !req.body.length) throw invalid('Upload the standalone HTML game export.');
+    res.status(200).json(await published.publish(req.owner,req.params.id,req.body.toString('utf8')));
+  });
+  router.delete('/:id/publish',async(req,res)=>res.json(await published.unpublish(req.owner,req.params.id)));
   router.use('/:id/scenes',entityRoutes(projects));
   router.get('/:id/assets',async(req,res)=>res.json({assets:await assets.list(req.owner,req.params.id)}));
   router.post('/:id/assets',upload.single('file'),async(req,res)=>res.status(201).json({asset:await assets.upload(req.owner,req.params.id,inspectAsset(req.file))}));

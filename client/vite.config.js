@@ -17,7 +17,11 @@ export default defineConfig(({ mode }) => {
     server: {
       host: '127.0.0.1',
       fs: { allow: [root] },
-      proxy: { '/api': 'http://127.0.0.1:' + (env.PORT || 5000) }
+      proxy: {
+        '/api': 'http://127.0.0.1:' + (env.PORT || 5000),
+        '/play': 'http://127.0.0.1:' + (env.PORT || 5000),
+        '/sitemap.xml': 'http://127.0.0.1:' + (env.PORT || 5000)
+      }
     },
     build: {
       target: 'es2022',

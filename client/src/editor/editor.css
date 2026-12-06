@@ -402,6 +402,30 @@
   padding: 0 14px;
 }
 
+.gf-toolbar .gf-publish {
+  height: 32px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ed-text);
+  background: var(--ed-raised);
+  border: 1px solid var(--ed-border);
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.gf-toolbar .gf-publish:hover:not(:disabled) {
+  border-color: var(--ed-accent);
+  color: var(--ed-accent-text);
+}
+
+.gf-toolbar .gf-publish:disabled { opacity: .55; cursor: wait; }
+.gf-publish-actions { flex-wrap: wrap; }
+.gf-publish-actions a.gf-primary { display: inline-flex; align-items: center; text-decoration: none; border-radius: 5px; }
+.gf-publish-actions .gf-unpublish { color: #ffb1b8; }
+
 .gf-editor .gf-primary:hover,
 .gf-toolbar .gf-play:hover {
   filter: brightness(1.08);
@@ -2249,6 +2273,7 @@
   .gf-toolbar .gf-tool { width: 24px; height: 24px; }
   .gf-toolbar .gf-guidetools, .gf-toolbaradd > span, .gf-toolbaradd { display: none !important; }
   .gf-toolbar .gf-play { height: 28px; padding: 0 8px; font-size: 12px; gap: 4px; }
+  .gf-toolbar .gf-publish { height: 28px; padding: 0 7px; font-size: 11px; gap: 3px; }
   .gf-export > button { height: 28px; padding: 0 6px; font-size: 12px; gap: 3px; }
   .gf-docktabs { gap: 0; padding: 0 4px; overflow: auto; }
   .gf-docktablist > button { font-size: 12px; padding: 0 8px; gap: 4px; }

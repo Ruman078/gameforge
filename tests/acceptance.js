@@ -23,7 +23,7 @@ async function menu(name,item){await button(name).click();await page.getByRole('
 async function newScene(name){await menu('Scene','New scene');const dlg=activeDialog();await dlg.getByLabel('Scene name').fill(name);await dlg.getByRole('button',{name:'Create',exact:true}).click();}
 async function add(type){await page.locator('.gf-toolbaradd').click();await activeDialog().getByRole('button',{name:type,exact:true}).click();}
 async function edit(values){for(const [field,value] of Object.entries(values)){const el=input(field);if(await el.evaluate(n=>n.tagName)==='SELECT')await el.selectOption(value);else await el.fill(String(value));}}
-async function addBuiltIn(name){await page.getByTitle(name+' · drag into the viewport or click for details').click();await activeDialog().getByRole('button',{name:'Add to scene'}).click();}
+async function addBuiltIn(name){await page.getByRole('tab',{name:'Assets',exact:true}).click();await page.locator('.gf-assets .gf-assetgrid button').filter({hasText:name}).first().click();await activeDialog().getByRole('button',{name:'Add to scene'}).click();}
 async function rule(name,trigger,args,actions,condition){
  await button('Add event').click();const d=activeDialog();await d.getByLabel('Event name').fill(name);await d.getByLabel('Trigger',{exact:true}).selectOption(trigger);
  async function fields(scope,props){for(const [label,value] of Object.entries(props)){const el=scope.getByLabel(label,{exact:true});if(await el.evaluate(n=>n.tagName)==='SELECT')await el.selectOption(value);else await el.fill(String(value));}}
@@ -60,18 +60,18 @@ async function actualGameTest(target){
 try{
  phase('Register, sign out, and sign in');await page.goto(env.base+'/signup');await input('Username').fill('TestCreator');await input('Email address').fill(email);await input('Password').fill(password);await button('Create account').click();await page.waitForURL('**/projects');
  await page.getByTitle('Sign out').click();await page.waitForURL(env.base+'/');await page.goto(env.base+'/signin');await input('Email address').fill(email);await input('Password').fill(password);await button('Sign in').click();await page.waitForURL('**/projects');
- phase('Create an empty platformer and two scenes');await page.getByRole('link',{name:'Create project'}).first().click();await input('Project name').fill('Acceptance world');await input('Width (px)').fill('800');await input('Height (px)').fill('600');await activeDialog().getByRole('button',{name:'Create project'}).click();await page.waitForURL('**/editor/*');
+ phase('Create an empty platformer and two scenes');await page.getByRole('link',{name:'Create project'}).first().click();await input('Project name').fill('Acceptance world');await activeDialog().getByRole('button',{name:/Advanced settings/}).click();await activeDialog().getByRole('combobox',{name:'Game type'}).click();await activeDialog().getByRole('option',{name:'Platformer'}).click();await activeDialog().getByRole('combobox',{name:'Resolution preset'}).click();await activeDialog().getByRole('option',{name:/800 × 600/}).click();await activeDialog().getByRole('button',{name:'Create project'}).click();await page.waitForURL('**/editor/*');
  await newScene('Gameplay');const main=await input('Active scene').inputValue();await button('Manage scenes').click();await button('Set as startup scene').click();await activeDialog().getByRole('button',{name:'Close dialog'}).click();
  await newScene('Game over');const end=await input('Active scene').inputValue();await add('Text');await edit({'Text content':'Game over'});await input('Active scene').selectOption(main);
- phase('Upload and drag a sprite, configure physics, and build ground');await page.locator('.gf-assets input[type=file]').setInputFiles('client/public/art/hero.png');
- const asset=page.getByTitle('hero.png · drag into the viewport or click for details');await asset.dragTo(input('Interactive scene viewport'));
+ phase('Upload and drag a sprite, configure physics, and build ground');await page.getByRole('tab',{name:'Assets',exact:true}).click();await page.locator('.gf-assets input[type=file]').setInputFiles('client/public/art/hero.png');
+ const asset=page.locator('.gf-assets .gf-assetgrid button').filter({hasText:'hero.png'});await asset.dragTo(input('Interactive scene viewport'));
  await edit({'Object name':'Player','Tag':'player','Position X':100,'Position Y':365,'Width':42,'Height':48,'Body type':'dynamic'});
  await add('Rectangle');await edit({'Object name':'Ground','Tag':'ground','Position X':400,'Position Y':500,'Width':800,'Height':64,'Body type':'static'});
  phase('Create, duplicate, and position collectibles and an enemy');await addBuiltIn('Sun coin');await edit({'Position X':210,'Position Y':443});
  for(const x of [320,425]){await menu('Edit','Duplicate');await edit({'Position X':x,'Position Y':443});}
  await addBuiltIn('Bramble slime');await edit({'Position X':585,'Position Y':448});
  await add('Text');await edit({'Object name':'Score text','Text content':'Score {Score}','Position X':100,'Position Y':40});
- phase('Author movement, grounded jump, pickup, score, and transition rules');await page.getByRole('tab',{name:'Events',exact:true}).click();await button('Variables').click();await input('New variable').fill('Score');await button('Add variable').click();await activeDialog().getByRole('button',{name:'Close dialog'}).click();
+ phase('Author movement, grounded jump, pickup, score, and transition rules');await page.getByRole('tab',{name:/Events/}).click();await button('Variables').click();await input('New variable').fill('Score');await button('Add variable').click();await activeDialog().getByRole('button',{name:'Close dialog'}).click();
  await rule('Walk','keyHeld',{Key:'RIGHT'},[['velocityX',{Target:'player',Value:260}]]);
  await rule('Stop','keyUp',{Key:'RIGHT'},[['velocityX',{Target:'player',Value:0}]]);
  await rule('Jump','keyDown',{Key:'SPACE'},[['jump',{Target:'player',Value:450}]],{type:'grounded',fields:{Target:'player'}});
@@ -79,10 +79,21 @@ try{
  await rule('Enemy contact','overlap',{'First object':'player','Other object':'enemy'},[['changeScene',{'Destination scene':end}]]);
  phase('Play using the keyboard, collect individual coins, and transition');await button('Play').click();await actualGameTest(page);await button('Stop').click();
  assert.equal(await page.locator('.gf-world [data-entity]').count(),7);
- phase('Save, refresh, restore assets and scenes from PostgreSQL');await button('Save project').click();await page.locator('.gf-status').getByText('Saved',{exact:true}).waitFor();await page.reload();await page.getByRole('tab',{name:'Assets',exact:true}).waitFor();
+ phase('Save, refresh, restore assets and scenes from PostgreSQL');await page.getByRole('button',{name:/Save project/}).click();await page.locator('.gf-status').getByText('Saved',{exact:true}).waitFor();await page.reload();await page.getByRole('tab',{name:'Assets',exact:true}).waitFor();
  assert.equal(await input('Active scene').inputValue(),main);assert.equal(await page.locator('.gf-world [data-entity]').count(),7);assert.equal(await page.locator('.gf-assets .gf-assetname').getByText('hero.png',{exact:true}).count(),1);
+ phase('Publish the single-file game, open its public page, play, and unpublish');await page.getByRole('button',{name:'Publish',exact:true}).click();await page.getByRole('heading',{name:'Your game is published'}).waitFor();
+ const publishLink=await page.getByLabel('Public game link').inputValue();assert.match(publishLink,/\/play\/[0-9a-f-]{36}$/i);
+ await page.getByRole('button',{name:'Update published game'}).click();assert.equal(await page.getByLabel('Public game link').inputValue(),publishLink);
+ const popupPromise=page.waitForEvent('popup');await page.getByRole('link',{name:'Open game'}).click();const publicPage=await popupPromise;await publicPage.waitForLoadState('domcontentloaded');await publicPage.getByRole('heading',{name:'Acceptance world'}).waitFor();
+ assert.match(await publicPage.locator('meta[property="og:image"]').getAttribute('content'),/\/(?:og-image\.png|art\/cover-platformer\.png)$/);assert.equal(await publicPage.getByRole('link',{name:'Make your own'}).getAttribute('href'),'/templates');
+ await observePhaser(publicPage);await publicPage.reload();await publicPage.getByRole('heading',{name:'Acceptance world'}).waitFor();await publicPage.frameLocator('iframe[title="Play Acceptance world"]').locator('canvas').waitFor();const gameFrame=publicPage.frames().find(frame=>frame.url().includes('/play/')&&frame.url().endsWith('/game'));assert.ok(gameFrame,'published game iframe loaded: '+JSON.stringify(publicPage.frames().map(frame=>frame.url())));
+ await gameFrame.locator('canvas').waitFor();await gameFrame.locator('canvas').click();
+ const framedGame={waitForFunction:(...args)=>gameFrame.waitForFunction(...args),evaluate:(...args)=>gameFrame.evaluate(...args),keyboard:publicPage.keyboard};
+ await actualGameTest(framedGame);await publicPage.close();
+ await page.getByRole('button',{name:'Unpublish',exact:true}).click();await activeDialog().getByRole('button',{name:'Unpublish',exact:true}).click();
+ await page.getByRole('button',{name:'Back to workspace'}).click();await page.waitForURL('**/projects');await page.locator('.gf-published-badge').waitFor({state:'detached'});await page.getByRole('link',{name:'Acceptance world'}).click();await page.waitForURL('**/editor/*');await page.getByRole('tab',{name:'Assets',exact:true}).waitFor();
  phase('Download playable ZIP and serve it from an independent origin');
- const downloadPromise=page.waitForEvent('download');await menu('Export','Export HTML5 game');const download=await downloadPromise;const zip=await JSZip.loadAsync(await readFile(await download.path()));
+ const downloadPromise=page.waitForEvent('download');await menu('Export','Export HTML5 archive (.zip)');const download=await downloadPromise;const zip=await JSZip.loadAsync(await readFile(await download.path()));
  for(const file of ['index.html','game.js','runtime/phaser.min.js','runtime/runtime.js','data/project.json'])assert(zip.file(file),file);
  for(const entry of Object.values(zip.files)){if(entry.dir)continue;const path=resolve(temp,entry.name);assert(path.startsWith(resolve(temp)+sep));await mkdir(dirname(path),{recursive:true});await writeFile(path,await entry.async('nodebuffer'));}
  const staticApp=express();staticApp.use(express.static(temp));standalone=createServer(staticApp);const origin=await listen(standalone);const independent=await b.newContext();const game=await independent.newPage();await observePhaser(game);const urls=[];game.on('request',r=>urls.push(r.url()));game.on('pageerror',e=>pageErrors.push(e.message));await game.goto(origin);await actualGameTest(game);assert(urls.every(url=>url.startsWith(origin+'/')||url.startsWith('blob:')||url.startsWith('data:')));await independent.close();

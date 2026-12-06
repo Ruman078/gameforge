@@ -35,7 +35,7 @@ A full project response is `{id, revision, updatedAt, createdAt, document}`. Eac
 
 | Method and path | Input | Result |
 | --- | --- | --- |
-| GET /projects | Optional limit (1–200), offset | projects array with ID, name, gameType, description, template or thumbnail when set, revision, timestamps |
+| GET /projects | Optional limit (1–200), offset | projects array with ID, name, gameType, description, template or thumbnail when set, `isPublished`, revision, timestamps |
 | POST /projects | document | 201 project |
 | GET /projects/:id | None | Project |
 | PUT /projects/:id | document, revision | Saved project |
@@ -44,6 +44,18 @@ A full project response is `{id, revision, updatedAt, createdAt, document}`. Eac
 | POST /projects/:id/duplicate | Optional name | 201 copied project with remapped entity IDs and asset bytes |
 | DELETE /projects/:id | None | 204 |
 | POST /projects/import | Multipart document and asset files | 201 imported project |
+| GET /projects/:id/publish | None | Owner's current publication status and public page metadata |
+| PUT /projects/:id/publish | `text/html` standalone GameForge export (up to 4 MiB) | Publishes or replaces the public game snapshot |
+| DELETE /projects/:id/publish | None | Removes the public page and game; project remains private in the Library |
+
+Publishing exports a standalone HTML game in the browser, then stores that exact snapshot and its metadata in PostgreSQL. A stable public UUID is assigned per project. The public `/play/:id` page has title, creator, canonical, Open Graph and Twitter metadata; `/play/:id/game` serves the standalone export in a sandboxed iframe with restrictive CSP and no network access. The sitemap includes published UUIDs from PostgreSQL and drops them after unpublishing. No play counts or featured games are generated.
+
+| Method and path | Input | Result |
+| --- | --- | --- |
+| GET /public/games/:id | Public UUID | Public game metadata; no authentication |
+| GET /play/:id | Public UUID | HTML play page with OG/Twitter metadata |
+| GET /play/:id/game | Public UUID | Standalone game HTML, sandbox policy, no store caching |
+| GET /sitemap.xml | None | Public routes plus currently published games |
 
 The project document contains a dimensions pair, a startupSceneId, scene and object definitions, events, variables, scripts, animations and an asset manifest. Asset references must identify files in the same project. An empty document needs a name, width, height, startupSceneId and at least one scene with an ID, name and objects array. Optional collections default to empty. Built-in artwork uses texture keys and requires no upload.
 
