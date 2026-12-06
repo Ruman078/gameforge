@@ -43,6 +43,9 @@ export function EditorLoading() {
         <aside><i /><i /><i /></aside>
       </div>
       <p>Opening your scene…</p>
+      <div className="gf-desktop-notice" role="note" aria-label="Screen size notice">
+        <div><strong>Best on desktop</strong><span>On mobile, use Play for a fullscreen view.</span></div>
+      </div>
     </div>
   );
 }

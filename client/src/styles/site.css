@@ -170,6 +170,53 @@ a {
   font-size: var(--gf-text-sm);
 }
 
+.gf-desktop-notice {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .gf-desktop-notice {
+    position: fixed;
+    left: 10px;
+    right: 10px;
+    bottom: 36px;
+    z-index: 24;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--ed-panel, var(--gf-surface));
+    border: 1px solid color-mix(in srgb, var(--ed-accent, var(--gf-accent)) 45%, var(--ed-border, var(--gf-border)));
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.6);
+  }
+  .gf-desktop-notice strong {
+    display: block;
+    font-size: 14px;
+    color: var(--ed-text, var(--gf-text));
+    margin-bottom: 2px;
+  }
+  .gf-desktop-notice span {
+    display: block;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--ed-dim, var(--gf-text-muted));
+  }
+  .gf-desktop-notice-actions {
+    display: flex;
+    gap: 8px;
+  }
+  .gf-desktop-notice-actions button {
+    flex: 1;
+    min-height: 40px;
+    font-size: 13px;
+    border: 1px solid var(--ed-border, var(--gf-border));
+  }
+  .gf-checklist {
+    display: none;
+  }
+}
+
 @media (max-width: 760px) {
   .gf-editor-boot-workspace { grid-template-columns: minmax(0, 1fr); min-height: 65vh; }
   .gf-editor-boot-workspace aside { display: none; }
