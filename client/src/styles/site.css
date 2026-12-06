@@ -60,6 +60,126 @@ a {
   flex-direction: column;
 }
 
+.gf-editor-boot {
+  min-height: 100dvh;
+  padding: 0 16px 18px;
+  color: var(--gf-text);
+  background: var(--gf-bg);
+}
+
+.gf-editor-bootbar {
+  height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--gf-border);
+}
+
+.gf-editor-boot-mark,
+.gf-editor-boot-line,
+.gf-editor-boot-action,
+.gf-editor-boot-workspace aside i,
+.gf-editor-boot-caption,
+.gf-editor-boot-workspace main > div {
+  display: block;
+  border: 1px solid var(--gf-border);
+  border-radius: 6px;
+  background: var(--gf-surface);
+}
+
+.gf-editor-boot-mark {
+  width: 28px;
+  height: 28px;
+  border-color: color-mix(in srgb, var(--gf-accent) 42%, var(--gf-border));
+  background: color-mix(in srgb, var(--gf-accent) 14%, var(--gf-surface));
+}
+
+.gf-editor-boot-line {
+  width: 76px;
+  height: 10px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--gf-surface-raised);
+}
+
+.gf-editor-boot-line.short { width: 42px; }
+.gf-editor-boot-line.medium { width: 60px; }
+.gf-editor-boot-spacer { flex: 1; }
+.gf-editor-boot-action { width: 68px; height: 30px; }
+
+.gf-editor-boot-workspace {
+  display: grid;
+  grid-template-columns: minmax(144px, 18%) minmax(0, 1fr) minmax(164px, 20%);
+  gap: 12px;
+  min-height: min(68vh, 620px);
+  padding-top: 12px;
+}
+
+.gf-editor-boot-workspace aside {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--gf-border);
+  border-radius: 8px;
+  background: var(--gf-surface);
+}
+
+.gf-editor-boot-workspace aside i {
+  width: 100%;
+  height: 26px;
+  border: 0;
+  background: var(--gf-surface-raised);
+}
+
+.gf-editor-boot-workspace main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid var(--gf-border);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--gf-surface) 72%, var(--gf-bg));
+}
+
+.gf-editor-boot-workspace main > div {
+  width: min(100%, 720px);
+  aspect-ratio: 16 / 9;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--gf-surface-raised) 70%, var(--gf-bg));
+}
+
+.gf-editor-boot-workspace main > div i {
+  width: 28px;
+  height: 28px;
+  border: 1px solid color-mix(in srgb, var(--gf-accent) 48%, var(--gf-border));
+  border-radius: 50%;
+}
+
+.gf-editor-boot-caption { width: 120px; height: 9px; border: 0; }
+
+.gf-editor-boot > p {
+  margin: 14px 0 0;
+  color: var(--gf-text-muted);
+  text-align: center;
+  font-size: var(--gf-text-sm);
+}
+
+@media (max-width: 760px) {
+  .gf-editor-boot-workspace { grid-template-columns: minmax(0, 1fr); min-height: 65vh; }
+  .gf-editor-boot-workspace aside { display: none; }
+  .gf-editor-bootbar { gap: 8px; }
+  .gf-editor-boot-line { width: 46px; }
+  .gf-editor-boot-line.short { width: 32px; }
+  .gf-editor-boot-line.medium { display: none; }
+  .gf-editor-boot-action { width: 48px; }
+}
+
 .gf-site :is(h1, h2, h3, p),
 .gf-modal h2,
 .auth-page h1,

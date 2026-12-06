@@ -2,17 +2,23 @@ import React,{useState,useEffect,useRef} from 'react';
 import {Link,useNavigate,useLocation} from 'react-router-dom';
 import { Plus, Upload, Search, LayoutGrid, List, Ellipsis } from 'lucide-react';
 import { api, resolveAssetUrls } from '../lib/api.js';
-import { Button, LinkButton, Feedback, BlankArt, Loading, Modal } from '../ui/Common.jsx';
+import { Button, LinkButton, Feedback, BlankArt, Modal } from '../ui/Common.jsx';
 import AppHeader from '../ui/AppHeader.jsx';
 import TemplateCard from '../ui/TemplateCard.jsx';
 import {templates,templateFor} from '../lib/catalog.js';
 import Wizard from './Wizard.jsx';
 const date=value=>value?new Date(value).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'';
-export default function Dashboard({user,sessionReady=true}){
- const [items,setItems]=useState(null),[error,setError]=useState(''),[query,setQuery]=useState(''),[sort,setSort]=useState('recent'),[layout,setLayout]=useState('grid'),[menu,setMenu]=useState(''),[operation,setOperation]=useState(null),[busy,setBusy]=useState(false);
+function LibraryLoading({restoring}){
+ return <div className="library-loading" role="status" aria-busy="true" aria-label={restoring?'Restoring your project library':'Loading projects'}>
+  <span className="sr-only">{restoring?'Restoring your workspace…':'Loading projects…'}</span>
+  <div className="library-skeleton-grid" aria-hidden="true">{[0,1,2].map(item=><div className="library-skeleton-card" key={item}><div className="library-skeleton-art"/><div className="library-skeleton-copy"><i/><i/><i/></div></div>)}</div>
+ </div>;
+}
+export default function Dashboard({user,sessionReady=true,initialProjects=null}){
+ const [items,setItems]=useState(()=>initialProjects?.projects??null),[error,setError]=useState(()=>initialProjects?.error||''),[query,setQuery]=useState(''),[sort,setSort]=useState('recent'),[layout,setLayout]=useState('grid'),[menu,setMenu]=useState(''),[operation,setOperation]=useState(null),[busy,setBusy]=useState(false);
  const navigate=useNavigate(),loc=useLocation(),input=useRef(null),menuTrigger=useRef(null),menuList=useRef(null);const wizard=sessionReady&&loc.pathname.endsWith('/new');
  async function refresh(){try{setItems(await api.listProjects());}catch(e){setError(e.message);}}
- useEffect(()=>{if(sessionReady&&user)refresh();},[sessionReady,user?.id]);
+ useEffect(()=>{if(initialProjects){if(initialProjects.projects)setItems(initialProjects.projects);setError(initialProjects.error||'');return;}if(sessionReady&&user)refresh();},[sessionReady,user?.id,initialProjects]);
  useEffect(()=>{
   if(!menu)return;
   const close=e=>{if(!e.target.closest('.project-menu-wrap'))setMenu('');};
@@ -55,7 +61,7 @@ export default function Dashboard({user,sessionReady=true}){
     <select aria-label="Sort projects" title="Sort projects" value={sort} onChange={e=>setSort(e.target.value)}><option value="recent">Recently edited</option><option value="created">Newest created</option><option value="name">Name A–Z</option></select>
     <div className="view-switch">{[['grid',LayoutGrid,'Grid view'],['list',List,'List view']].map(([key,Icon,label])=><button key={key} type="button" title={label} aria-label={label} aria-pressed={layout===key} onClick={()=>setLayout(key)}><Icon size={16}/></button>)}</div>
    </div>
-   {items===null?(!error&&<Loading>{sessionReady?'Loading projects…':'Restoring session…'}</Loading>):visible.length===0?
+   {!sessionReady||items===null?(!error&&<LibraryLoading restoring={!sessionReady}/>):visible.length===0?
     <div className="empty-library"><div className="empty-art-stage" aria-hidden="true"><img src="/art/hero.png" alt="" width={30} height={42}/><img src="/art/coin.png" alt="" width={24} height={24}/><img src="/art/portal.png" alt="" width={30} height={46}/></div><h2>{query?'No matching projects':'Your first game starts here'}</h2><p>{query?'Try a different project name or clear your search filter.':'Create a fresh world from scratch, upload a .gameforge archive, or customize one of our playable starters.'}</p>{!query&&<div className="empty-library-actions"><LinkButton to="/projects/new"><Plus size={16}/>Create project</LinkButton><Link className="text-action" to="/templates">Start from a template</Link></div>}</div>:
     <div className={'project-cards '+layout}>{visible.map(project=>{
      const template=templateFor(project),menuId='project-menu-'+project.id;

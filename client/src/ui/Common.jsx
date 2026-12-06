@@ -24,6 +24,29 @@ export function Loading({ children = 'Opening workspace…' }) {
   return <div role="status" className="gf-loading"><LoaderCircle size={20} className="gf-spin" />{children}</div>;
 }
 
+export function EditorLoading() {
+  return (
+    <div className="gf-editor-boot" role="status" aria-label="Preparing the editor">
+      <span className="sr-only">Opening your scene editor…</span>
+      <div className="gf-editor-bootbar" aria-hidden="true">
+        <i className="gf-editor-boot-mark" />
+        <i className="gf-editor-boot-line short" />
+        <i className="gf-editor-boot-line" />
+        <i className="gf-editor-boot-line medium" />
+        <i className="gf-editor-boot-spacer" />
+        <i className="gf-editor-boot-action" />
+        <i className="gf-editor-boot-action" />
+      </div>
+      <div className="gf-editor-boot-workspace" aria-hidden="true">
+        <aside><i /><i /><i /><i /></aside>
+        <main><div><i /></div><i className="gf-editor-boot-caption" /></main>
+        <aside><i /><i /><i /></aside>
+      </div>
+      <p>Opening your scene…</p>
+    </div>
+  );
+}
+
 export function Feedback({ error }) {
   return error ? <div className="gf-error" role="alert">{String(error.message || error)}</div> : null;
 }

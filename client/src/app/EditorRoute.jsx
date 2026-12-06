@@ -2,7 +2,7 @@ import React, { lazy, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { createProject, templateKinds } from '../../../shared/game.js';
 import { api, resolveAssetUrls } from '../lib/api.js';
-import { Feedback, LinkButton, Loading } from '../ui/Common.jsx';
+import { EditorLoading, Feedback, LinkButton } from '../ui/Common.jsx';
 
 const Editor = lazy(() => import('../editor/Editor.jsx'));
 
@@ -52,7 +52,7 @@ export default function EditorRoute({ guest, handleSaveGuest, user }) {
       </div>
     );
   }
-  if (!data) return <Loading />;
+  if (!data) return <EditorLoading />;
   return (
     <Editor
       key={id || template || 'guest'}
