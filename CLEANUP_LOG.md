@@ -4,7 +4,7 @@
 
 - Branch: `cleanup/overhaul`; starting-main backup: `backup/pre-overhaul` at `ba1aa5381649a25f449f246e8590bbe3387a1aac`.
 - `main` remains at its original 33 commits. No database, uploaded asset, or production user data was changed. No history was rewritten and no commit was made to `main`.
-- Starting tracked inventory: 190 files / 10,300,658 bytes. Final tracked inventory including this log: 193 files / 10,331,463 bytes (+30,805 bytes overall); the additions are the cleanup plan, cleanup log and architecture map. The art generator was moved with `git mv`, so its history is retained.
+- Starting tracked inventory: 190 files / 10,300,658 bytes. Final tracked inventory including this log: 193 files / 10,331,487 bytes (+30,829 bytes overall); the additions are the cleanup plan, cleanup log and architecture map. The art generator was moved with `git mv`, so its history is retained.
 - Direct client dependencies: 27 → 26. Lockfile package entries: 350 → 347. No dependency was added.
 - Initial build timing retained in the session notes: Vite about 10.8 seconds. The final Vite build in this run took 7.48 seconds (full `npm run build` also prerendered all routes). The initial timing has no preserved raw timing artifact, so treat the build-time comparison as approximate.
 - Credential pattern scan matched only placeholder values in `.env.example` and example text in `prompt.md`; no committed service credential or private key was found. The tracked environment example remains. The user's Resend credential is not recorded in this log.
