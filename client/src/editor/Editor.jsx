@@ -78,10 +78,14 @@ export default function Editor({initialProject,projectId,initialRevision=1,asset
  }
  function dismissChecklist(){updateChecklist({dismissed:true});if(projectId)api.setPrefs({editorTourDismissed:true}).catch(e=>notify(e.message,'error'))}
  async function restoreVersion(result){adopt(result);for(const a of result.document.assets){if(urls[a.id])continue;const url=await api.assetUrl(projectId,a.id);addedUrls.current.push(url);setUrls(old=>({...old,[a.id]:url}))}logLine('Restored saved version')}
+ function defaultHeroAnim(doc){
+  return (doc?.animations||[]).find(c=>c.id==='vale-scout-idle'||(c.texture==='hero-sheet'&&/idle/i.test(c.name)))?.id||null;
+ }
  function addAt(info,p={x:(scene.width||doc.width)/2,y:(scene.height||doc.height)/2}){
   const a=(info.id?doc.assets.find(entry=>entry.id===info.id):art.find(item=>item.texture===info.texture))||info;
   if(!a||!a.mime?.startsWith('image/'))return;
-  state.addObject('sprite',{name:a.name.replace(/\.[^.]+$/,''),width:a.width||64,height:a.height||64,assetId:a.id||null,texture:a.texture||null,body:a.body||'none',tag:a.tag||'',x:Math.round(p.x),y:Math.round(p.y)});
+  const heroAnim=a.texture==='hero'?defaultHeroAnim(store.getState().doc):null;
+  state.addObject('sprite',{name:a.name.replace(/\.[^.]+$/,''),width:a.width||64,height:a.height||64,assetId:a.id||null,texture:a.texture||null,body:a.body||'none',tag:a.tag||'',...(heroAnim?{animationId:heroAnim}:{}),x:Math.round(p.x),y:Math.round(p.y)});
  }
  async function files(input,p){
   if(busy)return;const files=[...input];if(!files.length)return;setBusy('import');
@@ -217,7 +221,7 @@ export default function Editor({initialProject,projectId,initialRevision=1,asset
   </div>
  )}
  {toast&&<div className="gf-toast" role="status">{toast}<Tool label="Dismiss message" icon={X} onClick={()=>setToast('')}/></div>}
- {dialog==='object'&&<AddObject onAdd={type=>state.addObject(type,type==='sprite'?{texture:'hero',width:42,height:58}:{})} onAddHud={()=>setDialog('hud')} onClose={()=>setDialog('')}/>}
+ {dialog==='object'&&<AddObject onAdd={type=>{const anim=type==='sprite'?defaultHeroAnim(store.getState().doc):null;state.addObject(type,type==='sprite'?{texture:'hero',width:42,height:58,...(anim?{animationId:anim}:{})}:{});}} onAddHud={()=>setDialog('hud')} onClose={()=>setDialog('')}/>}
  {dialog==='hud'&&<AddHud doc={doc} store={store} onClose={()=>setDialog('')}/>}
  {dialog==='scenes'&&<ManageScenes store={store} doc={doc} scene={scene} onClose={()=>setDialog('')} onCreate={newScene} onRename={renameScene} onDelete={deleteScene}/>}
  {dialog==='project'&&<ProjectSettings store={store} doc={doc} onClose={()=>setDialog('')}/>}

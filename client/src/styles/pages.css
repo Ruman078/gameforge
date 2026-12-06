@@ -836,6 +836,77 @@
   letter-spacing: var(--gf-tracking-display);
 }
 
+.credits-card {
+  margin-top: var(--gf-space-4);
+  padding: var(--gf-space-6) var(--gf-space-5);
+  border-radius: var(--gf-radius-lg);
+  border: 1px solid var(--gf-border-strong);
+  background: var(--gf-surface);
+  text-align: center;
+  box-shadow: var(--gf-shadow-md);
+}
+
+.credits-brand h3 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--gf-text);
+}
+
+.gf-site .credits-tagline {
+  margin: 6px 0 0;
+  font-family: var(--gf-font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--gf-text-muted);
+}
+
+.credits-rule {
+  border: 0;
+  border-top: 1px solid var(--gf-border);
+  margin: var(--gf-space-5) 0;
+}
+
+.credits-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gf-text-muted);
+}
+
+.credits-team ul {
+  list-style: none;
+  margin: var(--gf-space-3) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--gf-space-2);
+}
+
+.credits-team li {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--gf-text);
+}
+
+.gf-site .credits-meta {
+  display: grid;
+  gap: 4px;
+}
+
+.gf-site .credits-meta p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--gf-text-muted);
+}
+
+.gf-site .credits-copy {
+  margin-top: 4px;
+  color: var(--gf-text);
+}
+
 .key-list > div {
   display: flex;
   justify-content: space-between;

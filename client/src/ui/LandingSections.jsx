@@ -162,6 +162,8 @@ export function EventsDeepDiveSection({ reducedMotion }) {
 
     const heroImg = new Image();
     heroImg.src = '/art/hero.png';
+    const heroSheet = new Image();
+    heroSheet.src = '/art/hero-sheet.png';
     const coinImg = new Image();
     coinImg.src = '/art/coin.png';
 
@@ -210,7 +212,12 @@ export function EventsDeepDiveSection({ reducedMotion }) {
         }
       }
 
-      if (heroImg.complete) {
+      if (!reducedMotion && heroSheet.complete && heroSheet.naturalWidth >= 64) {
+        const frames = [2, 0, 3, 0];
+        const frame = frames[Math.floor(t * 10) % frames.length];
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(heroSheet, frame * 16, 0, 16, 22, playerX, playerY, 34, 44);
+      } else if (heroImg.complete) {
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(heroImg, playerX, playerY, 34, 44);
       } else {
@@ -235,9 +242,11 @@ export function EventsDeepDiveSection({ reducedMotion }) {
       drawStatic(2.2);
       const onLoad = () => drawStatic(2.2);
       heroImg.addEventListener('load', onLoad);
+      heroSheet.addEventListener('load', onLoad);
       coinImg.addEventListener('load', onLoad);
       return () => {
         heroImg.removeEventListener('load', onLoad);
+        heroSheet.removeEventListener('load', onLoad);
         coinImg.removeEventListener('load', onLoad);
       };
     }

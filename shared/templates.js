@@ -2,6 +2,9 @@
 export function populateTemplate(project, template, factory) {
   const {createScene,createObject,createEvent}=factory;
   const sx=project.width/1280, sy=project.height/720;
+  const idleAnim={id:'vale-scout-idle',name:'Scout idle',fps:3,loop:true,sheet:true,texture:'hero-sheet',frameWidth:16,frameHeight:22,margin:0,spacing:0,frames:[{frame:0},{frame:1}]};
+  const walkAnim={id:'vale-scout-walk',name:'Scout walk',fps:10,loop:true,sheet:true,texture:'hero-sheet',frameWidth:16,frameHeight:22,margin:0,spacing:0,frames:[{frame:2},{frame:0},{frame:3},{frame:0}]};
+  project.animations.push(idleAnim,walkAnim);
   const scene=createScene(template==='empty'?'Scene 1':({platformer:'Forest Approach',arcade:'Orbital Patrol',runner:'Sunset Pass','top-down':'Willow Crossing'}[template]||'Scene 1'),
     {background:project.background,gravity:['arcade','top-down'].includes(template)?0:1050*sy});
   project.scenes.push(scene);
@@ -34,12 +37,19 @@ export function populateTemplate(project, template, factory) {
     for(const [index,x,y,w,h] of [[1,158,617,316,206],[2,498,648,348,144],[3,855,628,340,184],[4,1160,612,240,216]])sprite('Forest floor '+index,'ground','ground',x,y,w,h,'static');
     for(const [index,x,y,w] of [[1,374,449,145],[2,574,391,164],[3,809,426,177],[4,995,365,137]]) sprite('Moss shelf '+index,'platform','platform',x,y,w,38,'static');
     sprite('Trail pine','tree','scenery',235,464,63,105);sprite('Hill pine','tree','scenery',1086,456,54,102);
-    sprite('Wayfarer','hero','player',112,479,42,58,{type:'dynamic',worldBounds:true});
+    sprite('Wayfarer','hero','player',112,479,42,58,{type:'dynamic',worldBounds:true},{animationId:idleAnim.id});
     for(const [i,x,y] of [[1,245,466],[2,374,398],[3,572,330],[4,809,374],[5,997,312],[6,1117,449]])sprite('Sun coin '+i,'coin','coin',x,y,27,32,'sensor');
     sprite('Bramble slime','slime','enemy',738,518,52,35,'sensor');
     sprite('Summit flag','portal','exit',1196,457,50,94,'sensor');
-    move('X','LEFT','RIGHT',315*sx);jump();
-    for(const [key,sign] of [['A',-1],['D',1]])event(scene,'Walk '+key,{type:'keyHeld',key},[action('velocityX','player',sign*315*sx)]);
+    event(scene,'Stop horizontal movement',{type:'frame'},[action('velocityX','player',0)]);
+    event(scene,'Wayfarer idle animation',{type:'frame'},[{type:'playAnimation',target:'player',animationId:idleAnim.id}],[
+      {type:'keyHeld',key:'LEFT',negate:true},{type:'keyHeld',key:'RIGHT',negate:true},
+      {type:'keyHeld',key:'A',negate:true},{type:'keyHeld',key:'D',negate:true}
+    ]);
+    for(const [label,key,sign,flip] of [['Move left','LEFT',-1,true],['Move right','RIGHT',1,false],['Walk A','A',-1,true],['Walk D','D',1,false]]){
+      event(scene,label,{type:'keyHeld',key},[action('velocityX','player',sign*315*sx),{type:'playAnimation',target:'player',animationId:walkAnim.id},{type:'flip',target:'player',flipX:flip}]);
+    }
+    jump();
     event(scene,'Collect a sun coin',{type:'overlap',a:'player',b:'coin'},[{type:'addVariable',variable:'Score',value:1},{type:'destroy',target:'$other'}]);
     event(scene,'Touch bramble slime',{type:'overlap',a:'player',b:'enemy'},[{type:'addVariable',variable:'Health',value:-1},{type:'setPosition',target:'player',x:112*sx,y:479*sy}]);
     event(scene,'No health remaining',{type:'frame'},[{type:'changeScene',sceneId:defeat.id}],[{type:'variableLess',variable:'Health',value:1}]);
@@ -62,7 +72,7 @@ export function populateTemplate(project, template, factory) {
   if (template==='runner') {
     scene.backdrop='ember';const defeat=endScene('Trail’s End','Distance: {Score}   ·   Press Space to retry','ember');
     sprite('Desert floor','sand','ground',640,645,1280,150,'static');
-    sprite('Desert runner','hero','player',210,536,44,60,{type:'dynamic',worldBounds:true});
+    sprite('Desert runner','hero','player',210,536,44,60,{type:'dynamic',worldBounds:true},{animationId:walkAnim.id});
     for(const [i,x] of [[1,658],[2,1074]])sprite('Trail cactus '+i,'cactus','cactus',x,542,42,56,{type:'dynamic',gravity:false,sensor:true},{velocityX:-225*sx});
     jump();project.variables.Pace=225*sx;
     event(scene,'Distance travelled',{type:'timer',seconds:1},[{type:'addVariable',variable:'Score',value:1},{type:'addVariable',variable:'Pace',value:3*sx}]);
@@ -88,9 +98,6 @@ export function populateTemplate(project, template, factory) {
       ];
     }
     project.variables={Score:0,Health:3,Level:1};
-    const idleAnim={id:'vale-scout-idle',name:'Scout idle',fps:3,loop:true,sheet:true,texture:'hero-sheet',frameWidth:16,frameHeight:22,margin:0,spacing:0,frames:[{frame:0},{frame:1}]};
-    const walkAnim={id:'vale-scout-walk',name:'Scout walk',fps:10,loop:true,sheet:true,texture:'hero-sheet',frameWidth:16,frameHeight:22,margin:0,spacing:0,frames:[{frame:2},{frame:0},{frame:3},{frame:0}]};
-    project.animations.push(idleAnim,walkAnim);
 
     const buildValeLevel=({s,targetCount,scoutSpeed,nextScene,nextLevel,boulders,lanterns,enemies,hintText,shadeColor,shadeOpacity})=>{
       s.backdrop='vale';
