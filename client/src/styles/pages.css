@@ -924,8 +924,11 @@
   font-size: var(--gf-text-mono);
 }
 
-.settings-page {
-  max-width: 850px;
+.settings-page > section,
+.settings-page > p,
+.settings-page > .gf-error,
+.settings-page > .gf-success {
+  max-width: 780px;
 }
 
 .settings-page section {

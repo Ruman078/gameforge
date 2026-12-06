@@ -9,6 +9,7 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 84px;
+  scrollbar-gutter: stable;
 }
 
 body {
@@ -278,6 +279,148 @@ a {
   width: 36px;
   height: 36px;
   transition: background-color var(--gf-dur-fast) var(--gf-ease-out), color var(--gf-dur-fast) var(--gf-ease-out);
+}
+
+/* App header & Account dropdown */
+.gf-account-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gf-account-dropdown {
+  position: relative;
+}
+
+.gf-avatar-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 4px 10px 4px 5px;
+  border: 1px solid var(--gf-border);
+  border-radius: var(--gf-radius-pill);
+  background: var(--gf-surface);
+  color: var(--gf-text);
+  font-size: var(--gf-text-sm);
+  font-weight: 600;
+  transition: border-color var(--gf-dur-fast) var(--gf-ease-out), background-color var(--gf-dur-fast) var(--gf-ease-out);
+}
+
+.gf-avatar-trigger:hover,
+.gf-avatar-trigger[aria-expanded='true'] {
+  border-color: var(--gf-accent);
+  background: var(--gf-surface-raised);
+}
+
+.gf-avatar-trigger svg.is-open {
+  transform: rotate(180deg);
+}
+
+.gf-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--gf-accent);
+  color: var(--gf-accent-contrast);
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.gf-account-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  min-width: 210px;
+  padding: 6px;
+  border-radius: var(--gf-radius-md);
+  border: 1px solid var(--gf-border-strong);
+  background: var(--gf-surface-raised);
+  box-shadow: var(--gf-shadow-md);
+  z-index: 80;
+  display: grid;
+  gap: 2px;
+}
+
+.gf-account-meta {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--gf-border);
+  margin-bottom: 4px;
+  display: grid;
+  gap: 2px;
+}
+
+.gf-account-meta strong {
+  font-size: var(--gf-text-sm);
+  color: var(--gf-text);
+}
+
+.gf-account-meta small {
+  font-size: var(--gf-text-xs);
+  color: var(--gf-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gf-account-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: var(--gf-radius-xs);
+  background: transparent;
+  color: var(--gf-text);
+  font-size: var(--gf-text-sm);
+  font-weight: 500;
+  text-align: left;
+}
+
+.gf-account-menu button:hover {
+  background: var(--gf-deep);
+}
+
+.gf-account-menu hr {
+  border: 0;
+  border-top: 1px solid var(--gf-border);
+  margin: 4px 0;
+}
+
+.gf-account-menu button.is-danger {
+  color: var(--gf-danger);
+}
+
+.gf-account-controls.is-compact {
+  gap: 4px;
+}
+
+.gf-account-controls.is-compact .gf-app-icon {
+  width: 30px;
+  height: 30px;
+  color: #b6b4c4;
+}
+
+.gf-account-controls.is-compact .gf-app-icon:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #f1eff6;
+}
+
+.gf-account-controls.is-compact .gf-avatar-trigger {
+  min-height: 30px;
+  padding: 2px 6px 2px 3px;
+  background: #22232e;
+  border-color: #3d3d4b;
+  color: #f1eff6;
+}
+
+.gf-account-controls.is-compact .gf-avatar {
+  width: 22px;
+  height: 22px;
+  font-size: 12px;
 }
 
 /* Shared section headers & mono eyebrows */
@@ -1309,7 +1452,9 @@ a {
   }
   .gf-icon.mobile-menu,
   .gf-logo,
-  .nav-sign {
+  .nav-sign,
+  .gf-app-header .gf-app-icon,
+  .gf-app-header .gf-avatar-trigger {
     display: inline-flex;
     align-items: center;
     min-width: 44px;

@@ -1,6 +1,6 @@
 import React,{useState,useEffect} from 'react';
 import {useNavigate,Link} from 'react-router-dom';
-import Header from '../ui/Header.jsx';
+import AppHeader from '../ui/AppHeader.jsx';
 import {api} from '../lib/api.js';
 import {Button,Feedback,Modal} from '../ui/Common.jsx';
 import {applyTheme} from '../lib/theme.js';
@@ -20,7 +20,7 @@ export default function Settings({user}){
   e.preventDefault();const data=new FormData(e.currentTarget);
   await run(async()=>{await api.deleteAccount(data.get('password')||'');applyTheme();navigate('/');});
  }
- return <div className="gf-site"><Header user={user}/><main className="site-main interior settings-page">
+ return <div className="gf-site"><AppHeader user={user}/><main className="site-main interior settings-page">
   <Link to="/projects" className="back-text">‹ Project library</Link><h1>Account settings<span>.</span></h1><p>{user.username} · {user.email}</p>
   <Feedback error={error}/>{info&&<p role="status" className="gf-success">{info}</p>}
   <section><h2>Appearance</h2>{prefs&&<form className="gf-form" onSubmit={saveAppearance}><div className="form-cols">

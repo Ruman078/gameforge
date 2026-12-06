@@ -56,6 +56,7 @@ export default function EditorRoute({ guest, handleSaveGuest, user }) {
   return (
     <Editor
       key={id || template || 'guest'}
+      user={user}
       initialProject={data.document}
       projectId={guest ? null : id}
       initialRevision={data.revision || 0}
