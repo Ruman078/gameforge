@@ -1258,7 +1258,7 @@ a {
   flex: 1;
 }
 
-.template-info h3,
+.template-info h2,
 .project-data h3 {
   font-size: var(--gf-text-lg);
   font-weight: 650;
@@ -2777,7 +2777,7 @@ a {
   gap: var(--gf-space-2);
 }
 
-.footer-cols h3 {
+.footer-cols h2 {
   font-size: var(--gf-text-sm);
   font-family: var(--gf-font-mono);
   text-transform: uppercase;

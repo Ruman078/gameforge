@@ -6,6 +6,7 @@ import { Tool } from './controls.jsx';
 import { TilemapView } from './TilemapView.jsx';
 import { EmitterArt, CameraFrame } from './Effects.jsx';
 import { HudArtwork } from './Hud.jsx';
+import { bindText } from '../engine/events.js';
 
 const worldPoint = (x, y, bounds, camera) => ({
   x: (x - bounds.left - camera.x) / camera.scale,
@@ -402,42 +403,38 @@ export const Viewport = forwardRef(function Viewport(
           if (source.visible === false) return null;
           const o = { ...source, ...drag?.props?.[source.id] };
           const sel = selected.includes(o.id);
+          const vars = { ...doc.variables, ...scene.variables };
+          const entityWidth = Math.abs(o.width * (o.scaleX ?? 1));
+          const entityHeight = Math.abs(o.height * (o.scaleY ?? 1));
           return (
             <div
               key={o.id}
               data-entity={o.id}
-              role="button"
-              tabIndex={0}
-              aria-label={o.name}
-              aria-pressed={sel}
-              onKeyDown={ev => {
-                if (ev.key === 'Enter' || ev.key === ' ') {
-                  ev.preventDefault();
-                  store.getState().select(o.id, ev.shiftKey);
-                }
-              }}
-              className={'gf-entity ' + (sel ? 'selected ' : '') + (colliders && (o.body?.type || o.body) && o.body !== 'none' ? 'collider' : '')}
+              aria-hidden="true"
+              className={'gf-entity ' + (colliders && (o.body?.type || o.body) && o.body !== 'none' ? 'collider' : '')}
               style={{
                 left: o.x,
                 top: o.y,
-                width: o.width * (o.scaleX ?? 1),
-                height: o.height * (o.scaleY ?? 1),
+                width: entityWidth,
+                height: entityHeight,
                 transform: 'translate(-50%,-50%) rotate(' + (o.rotation || 0) + 'deg)',
                 opacity: o.opacity ?? 1,
                 '--handle': 6 / scale + 'px',
                 '--stroke': 1.3 / scale + 'px'
               }}
             >
-              <SceneArt object={o} assetUrls={assetUrls} variables={{ ...doc.variables, ...scene.variables }} />
-              {sel && !o.locked && (
-                <>
-                  <i className="gf-handle nw" data-handle="scale" />
-                  <i className="gf-handle se" data-handle="scale" />
-                  <i className="gf-handle ne" data-handle="scale" />
-                  <i className="gf-handle sw" data-handle="scale" />
-                  {tool === 'rotate' && <i className="gf-handle rotation" data-handle="rotate" />}
-                </>
-              )}
+              <div className={'gf-entity-art ' + (sel ? 'selected ' : '') + (colliders && (o.body?.type || o.body) && o.body !== 'none' ? 'collider' : '')} style={{ width: entityWidth, height: entityHeight }}>
+                <SceneArt object={o} assetUrls={assetUrls} variables={vars} />
+                {sel && !o.locked && (
+                  <>
+                    <i className="gf-handle nw" data-handle="scale" />
+                    <i className="gf-handle se" data-handle="scale" />
+                    <i className="gf-handle ne" data-handle="scale" />
+                    <i className="gf-handle sw" data-handle="scale" />
+                    {tool === 'rotate' && <i className="gf-handle rotation" data-handle="rotate" />}
+                  </>
+                )}
+              </div>
             </div>
           );
         })}

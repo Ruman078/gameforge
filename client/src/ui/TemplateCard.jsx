@@ -5,7 +5,7 @@ import { Loading } from './Common.jsx';
 
 const Preview = lazy(() => import('../engine/Preview.jsx'));
 
-export default function TemplateCard({ item, onPlay }) {
+export default function TemplateCard({ item, onPlay, priority = false }) {
   const [loaded, setLoaded] = useState(false);
   const [localPreview, setLocalPreview] = useState(null);
   const imgRef = useRef(null);
@@ -42,7 +42,8 @@ export default function TemplateCard({ item, onPlay }) {
               alt={`${item.title} game scene`}
               width={960}
               height={600}
-              loading="lazy"
+              loading={priority ? 'eager' : 'lazy'}
+              fetchpriority={priority ? 'high' : 'auto'}
               decoding="async"
               className={loaded ? 'is-loaded' : ''}
               onLoad={() => setLoaded(true)}
@@ -62,7 +63,7 @@ export default function TemplateCard({ item, onPlay }) {
 
         <Link to={editorPath} className="template-info template-card-link">
           <div>
-            <h3>{item.title}</h3>
+            <h2>{item.title}</h2>
             <p>{item.description}</p>
           </div>
           <span className="template-open" aria-hidden="true"><ChevronRight size={18} /></span>

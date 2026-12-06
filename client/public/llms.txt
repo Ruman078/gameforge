@@ -4,10 +4,10 @@ GameForge is a browser-based studio for creating, editing, playtesting, and expo
 
 ## Public pages
 
-- `/` — Overview
-- `/templates` — Starter game templates
-- `/guide` — Product and engine guide
-- `/about` — About GameForge
+- [Overview](/) — Build and export browser games.
+- [Starter game templates](/templates) — Browse editable starter projects.
+- [Product and engine guide](/guide) — Learn about scenes, events, physics, tilemaps, and export.
+- [About GameForge](/about) — Read about the studio and its project privacy model.
 
 ## Product notes
 

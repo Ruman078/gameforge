@@ -11,21 +11,21 @@ function Footer() {
       </div>
       <div className="footer-cols">
         <div>
-          <h3>Product</h3>
+          <h2>Product</h2>
           <Link to="/">Overview</Link>
           <Link to="/#features">Features</Link>
           <Link to="/templates">Templates</Link>
           <Link to="/editor/demo/platformer">Open editor</Link>
         </div>
         <div>
-          <h3>Resources</h3>
+          <h2>Resources</h2>
           <Link to="/guide">Documentation</Link>
           <Link to="/about">About</Link>
           <Link to="/about#privacy">Privacy</Link>
           <Link to="/about#credits">Credits</Link>
         </div>
         <div>
-          <h3>Source</h3>
+          <h2>Source</h2>
           <a href="https://github.com/Ruman078/gameforge" target="_blank" rel="noreferrer">GitHub repository</a>
           <Link to="/signin">Sign in</Link>
           <Link to="/signup">Create account</Link>

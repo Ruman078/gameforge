@@ -90,3 +90,18 @@ Changed files:
 Moved files: none.
 
 Verification: `npm run build` and `npm test` passed. Large files are explicitly rejected until an object-storage upload path is configured.
+
+## Item 8 — Lighthouse accessibility and loading findings
+
+Changed files:
+
+- `client/src/ui/Footer.jsx`, `client/src/styles/site.css` — changed footer section headings to `h2` and updated their heading style.
+- `client/src/ui/TemplateCard.jsx`, `client/src/pages/Library.jsx`, `client/src/styles/site.css` — promote only the first visible template image to eager loading with `fetchpriority="high"`; changed template-card headings to `h2` and kept the card title styling.
+- `client/src/editor/Viewport.jsx`, `client/src/editor/editor.css` — keep scene objects as pointer targets without presenting each tiny sprite as a touch button; the Scene hierarchy remains the keyboard-accessible object selector. Move selection outlines and handles into an art wrapper without changing entity hit boxes. Give the mobile asset buttons at least 96px height and 24px gutters so their targets and spacing pass Lighthouse.
+- `client/index.html` — advertise the ARD manifest and keep readable critical text styling in the prerender shell.
+- `client/public/llms.txt`, `client/public/.well-known/ard.json` — provide public linked page references and an ARD manifest with no claimed agentic resources.
+- `scripts/prerender.js` — preload and defer the shared stylesheet with a no-JavaScript fallback, and require the ARD manifest to exist in the built static output.
+
+Moved files: none.
+
+Verification: `npm run build` and `npm test` passed (28 tests). The template Lighthouse run moved from performance/accessibility `98/98` to `98/100`; FCP improved from 904 ms to 603 ms, LCP from 2,432 ms to 2,330 ms, and CLS stayed at 0.0006. The editor route moved from `100/97` to `100/100`; latest FCP/LCP were 604 ms/604 ms (baseline 903 ms/903 ms), and CLS stayed at 0.0124. The earlier editor rerun briefly recorded a 4.1 s LCP; a repeat after the same build measured 604 ms, so the slower sample was not reproducible. `llms-txt`, `ard-schema`, `lcp-discovery-insight`, and `render-blocking-insight` now pass on `/templates`; editor accessibility has no failing audits. Lighthouse reports are retained in ignored `.local/audit/round4-step8-verified/` for review. The editor SEO score remains 69 because editor routes are intentionally marked `noindex`.

@@ -10,7 +10,11 @@ const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const clientDir = path.join(rootDir, 'client');
 const distDir = path.join(clientDir, 'dist');
 const indexPath = path.join(distDir, 'index.html');
-const template = fs.readFileSync(indexPath, 'utf8');
+const rawTemplate = fs.readFileSync(indexPath, 'utf8');
+const template = rawTemplate.replace(
+  /<link rel="stylesheet" crossorigin href="([^"]+)">/,
+  (_link, href) => `<link rel="preload" as="style" crossorigin href="${href}"><link rel="stylesheet" crossorigin href="${href}" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" crossorigin href="${href}"></noscript>`
+).replace('</head>', '<style>html{color-scheme:dark;background:#111015;color:#f7f4fb;font-family:Inter,ui-sans-serif,system-ui,sans-serif}body{margin:0;background:#111015;color:#f7f4fb}#root,.gf-site{min-height:100vh}</style></head>');
 
 const PRERENDER_ROUTES = [
   {
@@ -204,7 +208,7 @@ try {
   }).replace('<div id="root"><!--app-html--></div>', `<div id="root">${notFoundHtml}</div>`);
   fs.writeFileSync(path.join(distDir, '404.html'), final404, 'utf8');
   console.log(`Prerendered dist/404.html (${Math.round(Buffer.byteLength(final404) / 1024)} KB)`);
-  for (const file of ['llms.txt', 'manifest.webmanifest']) {
+  for (const file of ['llms.txt', 'manifest.webmanifest', '.well-known/ard.json']) {
     if (!fs.existsSync(path.join(distDir, file))) {
       throw new Error(`Expected public/${file} to be copied into dist.`);
     }
