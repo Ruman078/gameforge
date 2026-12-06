@@ -28,7 +28,7 @@ export function populateTemplate(project, template, factory) {
     event(scene,'Stop '+(axis==='X'?'horizontal':'vertical')+' movement',{type:'frame'},[action('velocity'+axis,'player',0)]);
     for(const [key,sign] of [[negative,-1],[positive,1]]) event(scene,'Move '+key.toLowerCase(),{type:'keyHeld',key},[action('velocity'+axis,'player',sign*speed)]);
   };
-  function jump(){for(const key of ['SPACE','UP'])event(scene,'Jump · '+key,{type:'keyDown',key},[action('jump','player',650*sy)],[{type:'grounded',target:'player'}]);}
+  function jump(){for(const key of ['SPACE','UP','W'])event(scene,'Jump · '+key,{type:'keyDown',key},[action('jump','player',650*sy)],[{type:'grounded',target:'player'}]);}
   project.variables={Score:0,Health:3};
   if (template==='platformer') {
     scene.backdrop='hollow';
@@ -61,6 +61,10 @@ export function populateTemplate(project, template, factory) {
     sprite('Starfighter','ship','player',640,606,65,72,{type:'dynamic',worldBounds:true,gravity:false});
     for (let row=0;row<2;row++)for(let i=0;i<6;i++)sprite('Drone '+(row*6+i+1),'drone','drone',288+i*138,138+row*93,54,43,{type:'dynamic',gravity:false}, {velocityY:25*sy});
     move('X','LEFT','RIGHT',440*sx);
+    move('Y','UP','DOWN',300*sy);
+    for(const [label,key,axis,v] of [['Strafe A','A','X',-440*sx],['Strafe D','D','X',440*sx],['Thrust W','W','Y',-300*sy],['Reverse S','S','Y',300*sy]]){
+      event(scene,label,{type:'keyHeld',key},[action('velocity'+axis,'player',v)]);
+    }
     const drone={type:'sprite',name:'Incoming drone',tag:'drone',texture:'drone',width:54*sx,height:43*sy,body:{type:'dynamic',gravity:false},velocityY:72*sy};
     event(scene,'Reinforcements',{type:'timer',seconds:1.8},[{type:'spawn',randomX:true,y:15*sy,object:drone}]);
     event(scene,'Fire pulse',{type:'keyDown',key:'SPACE'},[{type:'spawn',target:'player',offsetY:-53*sy,object:{type:'sprite',name:'Pulse',tag:'beam',texture:'beam',width:10*sx,height:30*sy,body:{type:'dynamic',gravity:false},velocityY:-620*sy}}]);
@@ -70,16 +74,72 @@ export function populateTemplate(project, template, factory) {
     bind('Score display','SCORE  {Score}',110,54);bind('Hull display','HULL  {Health}',1160,54);
   }
   if (template==='runner') {
-    scene.backdrop='ember';const defeat=endScene('Trail’s End','Distance: {Score}   ·   Press Space to retry','ember');
-    sprite('Desert floor','sand','ground',640,645,1280,150,'static');
+    scene.backdrop='ember';
+    scene.backdropScrollX=48;
+    const crouchAnim={id:'vale-scout-crouch',name:'Runner crouch',fps:10,loop:true,sheet:true,texture:'hero-sheet',frameWidth:16,frameHeight:22,margin:0,spacing:0,frames:[{frame:4},{frame:5}]};
+    const flyerAnim={id:'ember-flyer-flap',name:'Ember flyer flap',fps:6,loop:true,sheet:true,texture:'flyer-sheet',frameWidth:24,frameHeight:16,margin:0,spacing:0,frames:[{frame:0},{frame:1}]};
+    project.animations.push(crouchAnim,flyerAnim);
+    const defeat=endScene('Trail’s End','Distance: {Score}   ·   Press Space to retry','ember');
+    defeat.events.at(-1).actions=[
+      {type:'setVariable',variable:'Score',value:0},
+      {type:'setVariable',variable:'Health',value:3},
+      {type:'setVariable',variable:'Pace',value:225*sx},
+      {type:'setVariable',variable:'Wave',value:0},
+      {type:'changeScene',sceneId:scene.id}
+    ];
+    object(scene,'Desert haze','emitter',1260,290,80,360,{
+      particles:{rate:7,lifetime:3400,speed:140,direction:180,spread:14,gravity:0,tint:'#ffbe76',scale:0.55,opacity:0.45,areaWidth:40,areaHeight:320,maxParticles:24,playing:true}
+    });
+    sprite('Desert floor','sand','ground',640,645,1280,150,'static',{scrollX:225*sx,scrollVariable:'Pace'});
     sprite('Desert runner','hero','player',210,536,44,60,{type:'dynamic',worldBounds:true},{animationId:walkAnim.id});
     for(const [i,x] of [[1,658],[2,1074]])sprite('Trail cactus '+i,'cactus','cactus',x,542,42,56,{type:'dynamic',gravity:false,sensor:true},{velocityX:-225*sx});
-    jump();project.variables.Pace=225*sx;
-    event(scene,'Distance travelled',{type:'timer',seconds:1},[{type:'addVariable',variable:'Score',value:1},{type:'addVariable',variable:'Pace',value:3*sx}]);
-    event(scene,'Spawn cactus',{type:'timer',seconds:2.15},[{type:'spawn',x:1310*sx,y:542*sy,object:{type:'sprite',name:'Cactus',tag:'cactus',texture:'cactus',width:42*sx,height:56*sy,body:{type:'dynamic',gravity:false,sensor:true}}}]);
+    jump();
+    project.variables.Pace=225*sx;
+    project.variables.Wave=0;
+
+    // Crouch (Down / S) when grounded shrinks hitbox to 52% anchored at feet; in air triggers Chrome Dino fast-fall
+    event(scene,'Runner stand stride',{type:'frame'},[
+      {type:'playAnimation',target:'player',animationId:walkAnim.id},
+      {type:'hitbox',target:'player',widthRatio:1,heightRatio:1,anchor:'bottom'}
+    ],[{type:'keyHeld',key:'DOWN',negate:true},{type:'keyHeld',key:'S',negate:true}]);
+    for(const key of ['DOWN','S']){
+      event(scene,'Crouch · '+key,{type:'keyHeld',key},[
+        {type:'playAnimation',target:'player',animationId:crouchAnim.id},
+        {type:'hitbox',target:'player',widthRatio:0.95,heightRatio:0.52,anchor:'bottom'}
+      ],[{type:'grounded',target:'player'}]);
+      event(scene,'Fast fall · '+key,{type:'keyHeld',key},[
+        action('velocityY','player',660*sy)
+      ],[{type:'grounded',target:'player',negate:true}]);
+    }
+
+    event(scene,'Distance travelled',{type:'timer',seconds:1},[{type:'addVariable',variable:'Score',value:1},{type:'addVariable',variable:'Pace',value:4*sx}]);
+
+    // Non-overlapping Chrome Dino + Flappy Bird obstacle cadence
+    const obBody={type:'dynamic',gravity:false,sensor:true};
+    event(scene,'Wave · Single cactus',{type:'timer',seconds:1.95},[
+      {type:'spawn',x:1330*sx,y:541*sy,object:{type:'sprite',name:'Cactus',tag:'cactus',texture:'cactus',width:44*sx,height:58*sy,body:obBody}}
+    ],[{type:'variableEquals',variable:'Wave',value:0}]);
+    event(scene,'Wave · Swooping ember flyer',{type:'timer',seconds:1.95},[
+      {type:'spawn',x:1330*sx,y:505*sy,object:{type:'sprite',name:'Ember flyer',tag:'cactus',texture:'flyer',animationId:flyerAnim.id,width:58*sx,height:38*sy,body:obBody}}
+    ],[{type:'variableEquals',variable:'Wave',value:1}]);
+    event(scene,'Wave · Sky pipe gap',{type:'timer',seconds:1.95},[
+      {type:'spawn',x:1330*sx,y:522*sy,object:{type:'sprite',name:'Lower pipe',tag:'cactus',texture:'pillar',width:58*sx,height:96*sy,body:obBody}},
+      {type:'spawn',x:1330*sx,y:167*sy,object:{type:'sprite',name:'Upper pipe',tag:'cactus',texture:'pillar',width:58*sx,height:334*sy,body:obBody}}
+    ],[{type:'variableEquals',variable:'Wave',value:2}]);
+    event(scene,'Wave · Hanging arch (crouch)',{type:'timer',seconds:1.95},[
+      {type:'spawn',x:1330*sx,y:258*sy,object:{type:'sprite',name:'Hanging mesa arch',tag:'cactus',texture:'pillar',width:58*sx,height:516*sy,body:obBody}}
+    ],[{type:'variableEquals',variable:'Wave',value:3}]);
+    event(scene,'Wave · Cactus cluster',{type:'timer',seconds:1.95},[
+      {type:'spawn',x:1318*sx,y:537*sy,object:{type:'sprite',name:'Tall cactus',tag:'cactus',texture:'cactus',width:46*sx,height:66*sy,body:obBody}},
+      {type:'spawn',x:1358*sx,y:544*sy,object:{type:'sprite',name:'Side cactus',tag:'cactus',texture:'cactus',width:40*sx,height:52*sy,body:obBody}}
+    ],[{type:'variableEquals',variable:'Wave',value:4}]);
+    event(scene,'Advance obstacle wave',{type:'timer',seconds:1.95},[{type:'addVariable',variable:'Wave',value:1}]);
+    event(scene,'Wrap obstacle wave',{type:'frame'},[{type:'setVariable',variable:'Wave',value:0}],[{type:'variableGreater',variable:'Wave',value:4}]);
+
     event(scene,'Set trail speed',{type:'frame'},[{type:'velocityX',target:'cactus',variableValue:'Pace',factor:-1}]);
     event(scene,'Hit cactus',{type:'overlap',a:'player',b:'cactus'},[{type:'changeScene',sceneId:defeat.id}]);
     bind('Distance display','DISTANCE  {Score}',145,54);
+    object(scene,'Controls guide','text',1065,692,400,40,{text:'W / Space jump · S / ↓ crouch',fontSize:16*sy,color:'#fef3c7',fixedToCamera:true});
   }
   if (template==='top-down') {
     const level1=scene;

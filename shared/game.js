@@ -1,7 +1,7 @@
 import { populateTemplate } from './templates.js';
 import { particlePreset } from './effects.js';
 
-export const textureNames = ['hollow','hero','hero-sheet','coin','ground','platform','slime','portal','tree','orbit','ember','sand','ship','drone','beam','cactus','vale','lantern','boulder','beacon'];
+export const textureNames = ['hollow','hero','hero-sheet','coin','ground','platform','slime','portal','tree','orbit','ember','sand','ship','drone','beam','cactus','pillar','flyer','flyer-sheet','vale','lantern','boulder','beacon'];
 export function textureUrl(texture) {
   if (!textureNames.includes(texture)) return '';
   const name = ['orbit', 'ember'].includes(texture) ? texture + '-sky' : texture;

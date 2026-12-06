@@ -54,6 +54,7 @@ export function createInterpreter(host, rules, variables) {
         case 'setPosition':case 'move':for(const e of list)host.position(e,a.x,a.y,a.type==='move');break;
         case 'rotate':for(const e of list)e.view.setAngle(e.view.angle+v);break;
         case 'flip':for(const e of list){if(a.flipX!==undefined&&e.view.setFlipX)e.view.setFlipX(Boolean(a.flipX));if(a.flipY!==undefined&&e.view.setFlipY)e.view.setFlipY(Boolean(a.flipY));}break;
+        case 'hitbox':for(const e of list)host.hitbox?.(e,a.widthRatio,a.heightRatio,a.anchor);break;
         case 'visibility':for(const e of list)host.visible?host.visible(e,Boolean(a.value)):e.view.setVisible(Boolean(a.value));break;
         case 'setText':for(const e of list)if(e.view.setText){e.template=String(a.text??a.value??'');host.refreshText();}break;
         case 'spawn':if(a.object)host.spawn(a,list[0]);break;

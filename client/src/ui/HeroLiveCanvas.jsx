@@ -60,13 +60,23 @@ function driveDemo(runtime, template, state, dt) {
       runtime.restartBoot();
     }
   } else if (template === 'runner') {
-    const threat = snap.entities.find(e => e.tag === 'cactus' && e.x > player.x + 12 && e.x < player.x + 175);
-    if (threat && state.timer - state.jumpAt > 0.45) {
-      state.jumpAt = state.timer;
-      runtime.pulseInput('SPACE');
+    const ahead = snap.entities
+      .filter(e => e.tag === 'cactus' && e.x > player.x + 8 && e.x < player.x + 215)
+      .sort((a, b) => a.x - b.x);
+    const front = ahead[0];
+    const hasHighArchOrFlyer = front && front.y < 512 && !ahead.some(o => Math.abs(o.x - front.x) < 35 && o.y > 495);
+    if (hasHighArchOrFlyer) {
+      runtime.setInput('DOWN', true);
+    } else {
+      runtime.setInput('DOWN', false);
+      if (front && front.x < player.x + 178 && state.timer - state.jumpAt > 0.45) {
+        state.jumpAt = state.timer;
+        runtime.pulseInput('SPACE');
+      }
     }
     if (state.timer > 15) {
       state.timer = 0;
+      runtime.setInput('DOWN', false);
       runtime.restartBoot();
     }
   } else if (template === 'top-down') {

@@ -85,7 +85,7 @@ export function createRuntime(Phaser,parent,source,urls={},options={}) {
       }
     }
     create() {
-      current=this;this.leaving=false;this.paused=false;this.records=new Map();this.pressed=new Set();this.solids=[];this.movers=[];this.bodies=[];this.outlines=this.add.graphics().setDepth(2147483000);
+      current=this;this.leaving=false;this.paused=false;this.records=new Map();this.pressed=new Set();this.solids=[];this.movers=[];this.bodies=[];this.scrollers=[];this.backdropTile=null;this.backdropScrollSpeed=0;this.outlines=this.add.graphics().setDepth(2147483000);
       this.emitterCount=0;
       const hostNode=typeof parent==='string'?document.querySelector(parent):parent;
       this.cameras.main.setBackgroundColor(data.background||project.background);
@@ -93,7 +93,26 @@ export function createRuntime(Phaser,parent,source,urls={},options={}) {
       this.worldWidth=Math.max(1,number(data.width,width),tiles?tiles.columns*tiles.tileWidth:0);this.worldHeight=Math.max(1,number(data.height,height),tiles?tiles.rows*tiles.tileHeight:0);
       this.cameras.main.setBounds(0,0,this.worldWidth,this.worldHeight);
       const backdrop='tex:'+data.backdrop;
-      if(this.textures.exists(backdrop))this.add.image(this.worldWidth/2,this.worldHeight/2,backdrop).setDisplaySize(this.worldWidth,this.worldHeight).setDepth(-100000);
+      if(this.textures.exists(backdrop)){
+        const scrollSpd=number(data.backdropScrollX,0);
+        if(scrollSpd!==0){
+          const srcImg=this.textures.get(backdrop).getSourceImage();
+          const iw=srcImg.naturalWidth||srcImg.width||960, ih=srcImg.naturalHeight||srcImg.height||540;
+          const loopKey='loop:'+data.backdrop;
+          if(!this.textures.exists(loopKey)){
+            const texCanvas=this.textures.createCanvas(loopKey,iw*2,ih);
+            const c=texCanvas.getContext();
+            c.drawImage(srcImg,0,0,iw,ih);
+            c.save();c.translate(iw*2,0);c.scale(-1,1);c.drawImage(srcImg,0,0,iw,ih);c.restore();
+            texCanvas.refresh();
+          }
+          const scale=this.worldHeight/Math.max(1,ih);
+          this.backdropTile=this.add.tileSprite(this.worldWidth/2,this.worldHeight/2,this.worldWidth,this.worldHeight,loopKey).setDepth(-100000).setTileScale(scale,scale);
+          this.backdropScrollSpeed=scrollSpd;
+        }else{
+          this.add.image(this.worldWidth/2,this.worldHeight/2,backdrop).setDisplaySize(this.worldWidth,this.worldHeight).setDepth(-100000);
+        }
+      }
       if(matter){this.matter.world.setGravity(0,number(data.gravity,950)/1000);this.matter.world.setBounds(0,0,this.worldWidth,this.worldHeight);}
       else {this.physics.world.gravity.y=number(data.gravity,950);this.physics.world.setBounds(0,0,this.worldWidth,this.worldHeight);}
       this.worldVariables=new Proxy(variables,{
@@ -127,7 +146,8 @@ export function createRuntime(Phaser,parent,source,urls={},options={}) {
         },
         transition:id=>{if(this.leaving||!allScenes.some(s=>s.id===id))return;this.leaving=true;this.sound.stopAll();this.scene.start(id);},
         playSound:(id,cfg)=>{if(this.cache.audio.exists('asset:'+id))this.sound.play('asset:'+id,{volume:bounded(cfg?.volume,0,1,1),loop:!!cfg?.loop});},
-        stopSound:id=>this.sound.stopByKey('asset:'+id),animate:(e,id)=>{const anim=project.animations?.find(item=>item.id===id);if(anim)this.ensureAnim(anim);if(e.view.anims&&this.anims.exists(id)){e.view.play(id,true);e.view.setDisplaySize(Math.max(1,number(e.def.width,32)*Math.abs(number(e.def.scaleX,1))),Math.max(1,number(e.def.height,32)*Math.abs(number(e.def.scaleY,1))));}},
+        stopSound:id=>this.sound.stopByKey('asset:'+id),animate:(e,id)=>{const anim=project.animations?.find(item=>item.id===id);if(anim)this.ensureAnim(anim);if(e.view.anims&&this.anims.exists(id)){e.view.play(id,true);e.view.setDisplaySize(Math.max(1,number(e.def.width,32)*Math.abs(number(e.def.scaleX,1))),Math.max(1,number(e.def.height,32)*Math.abs(number(e.def.scaleY,1))));this.applyHitbox(e);}},
+        hitbox:(e,wr=1,hr=1,anchor='bottom')=>{const rx=bounded(wr,0.2,2,1),ry=bounded(hr,0.2,2,1),an=['top','center','bottom'].includes(anchor)?anchor:'bottom',cur=e.hitboxRatio;if(cur&&cur.x===rx&&cur.y===ry&&cur.anchor===an)return;e.hitboxRatio={x:rx,y:ry,anchor:an};this.applyHitbox(e);},
         follow,
         cameraEffect:a=>{
           const ms=bounded(a.duration,16,10000,400);
@@ -250,6 +270,11 @@ export function createRuntime(Phaser,parent,source,urls={},options={}) {
           x:{min:-p.areaWidth/2,max:p.areaWidth/2},y:{min:-p.areaHeight/2,max:p.areaHeight/2},emitting:p.playing
         });
       }else if(obj.type==='text')view=this.add.text(x,y,bindText(obj.text,this.worldVariables),{fontFamily:obj.fontFamily||'monospace',fontSize:Math.max(3,number(obj.fontSize,24))+'px',fontStyle:'bold',color:obj.color||'#ffffff',align:obj.align||'center',shadow:{offsetX:1,offsetY:2,color:'#28213b',blur:0,fill:true}}).setOrigin(0.5);
+      else if((number(obj.scrollX,0)!==0||obj.scrollVariable)&&this.textures.exists(key)){
+        const fh=this.textures.getFrame(key)?.height||h, tileScale=h/Math.max(1,fh);
+        view=this.add.tileSprite(x,y,w,h,key).setTileScale(tileScale,tileScale);
+        this.scrollers.push({view,speed:number(obj.scrollX,0),variable:obj.scrollVariable||''});
+      }
       else if(this.textures.exists(key))view=this.add.sprite(x,y,key).setDisplaySize(w,h);
       else if(obj.type==='sprite'&&obj.animationId){
         const a=project.animations?.find(item=>item.id===obj.animationId);
@@ -319,6 +344,15 @@ export function createRuntime(Phaser,parent,source,urls={},options={}) {
       }
       if(frames.length)this.anims.create({key:a.id,frames,frameRate:Math.max(1,number(a.fps,8)),repeat:a.loop===false?0:-1});
     }
+    applyHitbox(e) {
+      if(!e?.view?.body||matter)return;
+      const ratio=e.hitboxRatio||{x:1,y:1,anchor:'bottom'};
+      const fw=e.view.frame?.width||number(e.def.width,32), fh=e.view.frame?.height||number(e.def.height,32);
+      const bw=Math.max(1,fw*ratio.x), bh=Math.max(1,fh*ratio.y);
+      const ox=(fw-bw)/2, oy=ratio.anchor==='top'?0:ratio.anchor==='center'?(fh-bh)/2:(fh-bh);
+      e.view.body.setSize(bw,bh,false);
+      e.view.body.setOffset(ox,oy);
+    }
     removeEntity(e) {
       this.scripts?.removed(e);
       if(!e.alive)return;e.alive=false;this.records.delete(e.id);
@@ -330,14 +364,18 @@ export function createRuntime(Phaser,parent,source,urls={},options={}) {
     }
     update(time,delta) {
       if(this.leaving||hasStopped)return;
+      if(this.backdropTile){const ts=this.backdropTile.tileScaleX||1;this.backdropTile.tilePositionX+=(this.backdropScrollSpeed*(delta/1000))/ts;}
+      for(const sc of this.scrollers){if(!sc.view.active)continue;const spd=sc.variable&&typeof this.worldVariables[sc.variable]==='number'?this.worldVariables[sc.variable]:sc.speed;const ts=sc.view.tileScaleX||1;sc.view.tilePositionX+=(spd*(delta/1000))/ts;}
       if(matter)this.interpreter.step();
       this.interpreter.frame(Math.min(delta,100));
       if(!matter){
+        const boundsOf=v=>v.body&&Number.isFinite(v.body.width)?new Phaser.Geom.Rectangle(v.body.x,v.body.y,v.body.width,v.body.height):v.getBounds();
         for(const left of this.movers){
           if(!left.gf?.alive)continue;
+          const a=boundsOf(left);
           for(const right of this.bodies){
             if(left===right||!right.gf?.alive)continue;
-            const a=left.getBounds(),b=right.getBounds();
+            const b=boundsOf(right);
             if(Phaser.Geom.Intersects.RectangleToRectangle(a,b))this.interpreter.pair('overlap',left.gf,right.gf);
           }
         }
