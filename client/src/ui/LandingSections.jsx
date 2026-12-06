@@ -223,7 +223,15 @@ export function EditorShowcaseSection({ activeTemplate }) {
                   height: `${(obj.h / 720) * 100}%`
                 }}
               >
-                <img src={obj.art} alt="" loading="lazy" />
+                {obj.tag === 'ground' || obj.tag === 'platform' ? (
+                  <span
+                    className="ed-mock-tile"
+                    style={{ backgroundImage: `url(${obj.art})` }}
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <img src={obj.art} alt="" loading="lazy" />
+                )}
               </button>
             ))}
             <div
