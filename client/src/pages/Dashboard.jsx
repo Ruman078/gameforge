@@ -10,7 +10,7 @@ import Wizard from './Wizard.jsx';
 const date=value=>value?new Date(value).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'';
 function LibraryLoading({restoring}){
  return <div className="library-loading" role="status" aria-busy="true" aria-label={restoring?'Restoring your project library':'Loading projects'}>
-  <span className="sr-only">{restoring?'Restoring your workspace…':'Loading projects…'}</span>
+  <div className="library-loading-copy"><h2>{restoring?'Restoring your library':'Loading your projects'}</h2><p>Your saved projects, uploaded assets, and game previews will appear here as soon as your workspace is ready.</p></div>
   <div className="library-skeleton-grid" aria-hidden="true">{[0,1,2].map(item=><div className="library-skeleton-card" key={item}><div className="library-skeleton-art"/><div className="library-skeleton-copy"><i/><i/><i/></div></div>)}</div>
  </div>;
 }

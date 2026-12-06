@@ -933,6 +933,24 @@
   margin-top: var(--gf-space-4);
 }
 
+.library-loading-copy {
+  max-width: 56ch;
+  margin: 0 auto var(--gf-space-4);
+  text-align: center;
+}
+
+.library-loading-copy h2 {
+  font-size: var(--gf-text-lg);
+  letter-spacing: var(--gf-tracking-display);
+}
+
+.gf-site .library-loading-copy p {
+  margin: var(--gf-space-2) 0 0;
+  color: var(--gf-text-muted);
+  font-size: var(--gf-text-sm);
+  line-height: var(--gf-leading-body);
+}
+
 .library-skeleton-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
