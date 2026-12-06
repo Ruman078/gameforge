@@ -183,6 +183,7 @@ export default function Wizard({ onClose, existingNames = [] }) {
               id="wizard-project-name"
               placeholder="Untitled game 1"
               autoFocus
+              data-autofocus
               value={name}
               onChange={e => {
                 setName(e.target.value);

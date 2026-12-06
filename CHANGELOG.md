@@ -8,6 +8,7 @@
 - Added Resend-backed password reset request and confirmation endpoints with HMAC-digested, 20-minute, single-use PostgreSQL tokens, session revocation, validated reset pages, and no-index static recovery routes. Recovery stays hidden until the server has provider credentials and a sender configured.
 - Added owner-controlled publishing of the actual single-file HTML5 export, public `/play/:id` pages with per-game OG/Twitter metadata, a sandboxed game iframe, share/open/unpublish controls, Library badges and sitemap entries sourced from PostgreSQL. No views or featured games are fabricated.
 - Completed Round 2 visual verification at 375/768/1280/1440/1920px, including targeted checks for the selected Wayfarer, synchronized event score, full bento rows, workflow Step 01, documentation interactions, About copy and footer. Saved before/after and focused section screenshots under `.local/audit/step6-after`; no further product-code fix was required.
+- Improved keyboard access across the mobile navigation, project menus and editor menus: Escape now closes and restores focus, menu focus enters the first item and supports arrow/Home/End navigation, modal autofocus and route-based focus return are deterministic, and invalid sign-in submits focus the first invalid field. Added `npm run test:keyboard` for keyboard-only flows and icon-button name checks.
 
 ## 0.3.0
 

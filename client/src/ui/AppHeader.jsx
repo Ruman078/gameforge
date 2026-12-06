@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { BookOpen, ChevronDown, FolderKanban, LogOut, Settings as SettingsIcon } from 'lucide-react';
 import { api } from '../lib/api.js';
@@ -7,6 +7,9 @@ import { Logo } from './Common.jsx';
 export function AccountControls({ user, compact = false, onNavigate, onSignOut }) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef(null);
+  const triggerRef = useRef(null);
+  const menuRef = useRef(null);
+  const menuId = useId();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -15,11 +18,17 @@ export function AccountControls({ user, compact = false, onNavigate, onSignOut }
       if (!wrapRef.current?.contains(e.target)) setOpen(false);
     };
     const onKeyDown = e => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
     };
+    const focusFirst = window.requestAnimationFrame(() => menuRef.current?.querySelector('[role="menuitem"]')?.focus());
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
     return () => {
+      window.cancelAnimationFrame(focusFirst);
       document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
     };
@@ -77,11 +86,19 @@ export function AccountControls({ user, compact = false, onNavigate, onSignOut }
       <div className="gf-account-dropdown">
         <button
           type="button"
+          ref={triggerRef}
           className="gf-avatar-trigger"
           aria-label={compact ? `Account menu for ${user.username}` : `${user.username} — account menu`}
           title={`Account (${user.username})`}
           aria-haspopup="menu"
+          aria-controls={open ? menuId : undefined}
           aria-expanded={open}
+          onKeyDown={e => {
+            if (e.key === 'ArrowDown' && !open) {
+              e.preventDefault();
+              setOpen(true);
+            }
+          }}
           onClick={() => setOpen(v => !v)}
         >
           <span className="gf-avatar" aria-hidden="true">{initial}</span>
@@ -90,7 +107,30 @@ export function AccountControls({ user, compact = false, onNavigate, onSignOut }
         </button>
 
         {open && (
-          <div className="gf-account-menu" role="menu" aria-label="Account options">
+          <div
+            id={menuId}
+            ref={menuRef}
+            className="gf-account-menu"
+            role="menu"
+            aria-label="Account options"
+            onKeyDown={e => {
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                setOpen(false);
+                triggerRef.current?.focus();
+                return;
+              }
+              if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+              e.preventDefault();
+              const items = [...e.currentTarget.querySelectorAll('[role="menuitem"]')];
+              const current = items.indexOf(document.activeElement);
+              const index = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : current < 0 ? 0 : (current + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+              items[index]?.focus();
+            }}
+            onBlur={e => {
+              if (!wrapRef.current?.contains(e.relatedTarget)) setOpen(false);
+            }}
+          >
             <div className="gf-account-meta">
               <strong>{user.username}</strong>
               {user.email && <small>{user.email}</small>}

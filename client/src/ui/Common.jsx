@@ -76,6 +76,10 @@ export function CustomSelect({ label, value, options, onChange, helper, id }) {
   }, [open]);
 
   function onTriggerKeyDown(e) {
+    if (e.key === 'Tab') {
+      if (open) setOpen(false);
+      return;
+    }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       if (!open) {
@@ -108,7 +112,8 @@ export function CustomSelect({ label, value, options, onChange, helper, id }) {
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-labelledby={labelId}
-        aria-controls={listId}
+        aria-controls={open ? listId : undefined}
+        aria-activedescendant={open ? `${listId}-option-${activeIndex}` : undefined}
         aria-describedby={helper ? helperId : undefined}
         className={'gf-cselect-trigger' + (open ? ' is-open' : '')}
         onClick={() => setOpen(v => !v)}
@@ -125,6 +130,7 @@ export function CustomSelect({ label, value, options, onChange, helper, id }) {
             return (
               <li
                 key={opt.value}
+                id={`${listId}-option-${idx}`}
                 role="option"
                 aria-selected={selected}
                 className={(selected ? 'is-selected ' : '') + (focused ? 'is-active' : '')}
@@ -149,13 +155,18 @@ export function CustomSelect({ label, value, options, onChange, helper, id }) {
 
 export function Modal({ title, children, onClose, className = '' }) {
   const ref = useRef(null);
+  const returnFocusRef = useRef(null);
+  if (returnFocusRef.current === null && typeof document !== 'undefined') {
+    returnFocusRef.current = document.activeElement;
+  }
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
 
   useEffect(() => {
     const el = ref.current;
-    const previous = document.activeElement;
+    const previous = returnFocusRef.current;
     el.showModal();
+    el.querySelector('[data-autofocus]')?.focus();
 
     const onCancel = event => {
       event.preventDefault();

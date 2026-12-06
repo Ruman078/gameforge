@@ -91,7 +91,11 @@ export default function Auth({ mode, onAuthenticated, hasDraft }) {
     setTouched({ username: true, email: true, password: true });
     const errs = validateAll(values);
     setFieldErrors(errs);
-    if (Object.keys(errs).length > 0) return;
+    if (Object.keys(errs).length > 0) {
+      const firstInvalid = register && errs.username ? 'auth-username' : errs.email ? 'auth-email' : 'auth-password';
+      window.requestAnimationFrame(() => document.getElementById(firstInvalid)?.focus());
+      return;
+    }
 
     setBusy(true);
     setError('');

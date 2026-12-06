@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, X, ChevronRight, Component } from 'lucide-react';
 import { Logo, LinkButton } from './Common.jsx';
@@ -6,8 +6,27 @@ import { Logo, LinkButton } from './Common.jsx';
 export default function Header({ user }) {
   const [open, setOpen] = useState(false);
   const [featuresActive, setFeaturesActive] = useState(false);
+  const menuButton = useRef(null);
   const { pathname, hash } = useLocation();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKeyDown = event => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      setOpen(false);
+      menuButton.current?.focus();
+    };
+    const focusFirstLink = window.requestAnimationFrame(() => {
+      document.querySelector('.gf-header nav[aria-label="Main navigation"] a')?.focus();
+    });
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.cancelAnimationFrame(focusFirstLink);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
 
   useEffect(() => {
     if (pathname !== '/') {
@@ -81,6 +100,7 @@ export default function Header({ user }) {
             </>
           )}
           <button
+            ref={menuButton}
             type="button"
             className="gf-icon mobile-menu"
             aria-label={open ? 'Close navigation menu' : 'Open navigation menu'}
