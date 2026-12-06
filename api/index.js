@@ -1,5 +1,5 @@
 import { readConfig } from '../server/src/config.js';
-import { openPool } from '../server/src/infrastructure/database.js';
+import { getPool } from '../server/src/infrastructure/database.js';
 import { createApp } from '../server/src/app.js';
 
 let cachedApp;
@@ -7,7 +7,7 @@ let cachedApp;
 function getApp() {
   if (!cachedApp) {
     const config = readConfig();
-    const pool = openPool(config);
+    const pool = getPool(config);
     cachedApp = createApp(pool, config);
   }
   return cachedApp;

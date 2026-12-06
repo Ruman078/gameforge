@@ -50,3 +50,17 @@ Changed files:
 Moved files: none.
 
 Verification: `npm run build` and `npm test` passed (24 tests).
+
+## Item 5 — Shared database pool and Neon URLs
+
+Changed files:
+
+- `server/src/infrastructure/database.js`, `server/src/infrastructure/published-context.js`, `api/index.js` — reuse a module-level pool with a default maximum of two connections per warm function process.
+- `server/src/config.js`, `server/src/infrastructure/migrate.js`, `.env.example`, `README.md` — allow a separate direct connection URL for migrations and document using Neon’s `-pooler` URL for app traffic.
+- `vercel.json` — route published games and sitemap through the already working API function instead of separate failing function bundles; this also keeps those reads on the shared API pool.
+- `api/play.js`, `api/play-game.js` — retain and harden the direct handlers’ ID extraction as a fallback.
+- `server/tests/database-pool.test.js` — verify pool reuse and its connection cap.
+
+Moved files: none.
+
+Verification: `npm run build` and `npm test` passed. The live published URL still requires deployment to confirm the Vercel invocation failure is resolved; the code now routes it through `/api/index.js`, whose `/api/health` handler is currently returning 200.

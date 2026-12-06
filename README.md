@@ -69,6 +69,8 @@ Serve `client/dist` with an HTTPS static server, return `404.html` for unknown f
 
 The authentication client retries a failed authenticated request once after refresh. Refresh attempts are serialized across same-origin tabs with the Web Locks API, with a local-storage lease and BroadcastChannel fallback; access tokens are not persisted to storage. API rate limits currently use `express-rate-limit`'s in-memory store. On serverless deployments, each warm function instance has its own counters, so these are best-effort burst guards rather than global quotas; use a shared store if strict cross-instance limits are required.
 
+For Neon deployments, set the application's `DATABASE_URL` to the pooled connection string whose hostname contains `-pooler`; this is intended for web and serverless request traffic. Set `MIGRATION_DATABASE_URL` to the direct, unpooled connection string for `npm run db:migrate`. Each warm function process reuses one `pg.Pool`, capped at two connections by default (`DATABASE_POOL_MAX`, maximum five).
+
 An exported **HTML5 game** needs only a static HTTP(S) server. Extract its ZIP and serve the directory containing `index.html`. An **editable project** uses a separate `.gameforge` archive format and can be imported from the project library.
 
 ## Project guides

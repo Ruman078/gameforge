@@ -67,15 +67,15 @@
     },
     {
       "source": "/play/:id/game",
-      "destination": "/api/play-game?id=:id"
+      "destination": "/api/index.js"
     },
     {
       "source": "/play/:id",
-      "destination": "/api/play?id=:id"
+      "destination": "/api/index.js"
     },
     {
       "source": "/sitemap.xml",
-      "destination": "/api/sitemap"
+      "destination": "/api/index.js"
     },
     {
       "source": "/templates",

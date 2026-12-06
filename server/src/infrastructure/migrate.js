@@ -18,7 +18,8 @@ export async function migrate(pool) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const pool = openPool(readConfig());
+const config = readConfig();
+const pool = openPool({ ...config, DATABASE_URL: config.MIGRATION_DATABASE_URL || config.DATABASE_URL, DATABASE_POOL_MAX: 1 });
   try { await migrate(pool); console.log('PostgreSQL schema is up to date'); }
   catch(error) { console.error('Database migration failed', error.message); process.exitCode = 1; }
   finally { await pool.end(); }

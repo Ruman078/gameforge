@@ -1,13 +1,22 @@
 import pg from 'pg';
 
+const pools = new Map();
+
 export function openPool(config) {
+  const max = config.DATABASE_POOL_MAX || 2;
+  const ssl = config.DATABASE_SSL === 'true' ? { rejectUnauthorized: true } : undefined;
+  const key = `${config.DATABASE_URL}\u0000${max}\u0000${config.DATABASE_SSL || ''}`;
+  const existing = pools.get(key);
+  if (existing) return existing;
   const pool = new pg.Pool({
-    connectionString: config.DATABASE_URL, max: 12, connectionTimeoutMillis: 5000,
-    ssl: config.DATABASE_SSL === 'true' ? { rejectUnauthorized: true } : undefined
+    connectionString: config.DATABASE_URL, max, connectionTimeoutMillis: 5000, ssl
   });
   pool.on('error', error => console.error('Idle PostgreSQL connection failed', error.code));
+  pools.set(key, pool);
   return pool;
 }
+
+export const getPool = openPool;
 
 export async function transaction(pool, run, readOnly = false) {
   const client = await pool.connect();

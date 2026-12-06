@@ -7,6 +7,8 @@ dotenv.config({ path: fileURLToPath(new URL('../../.env', import.meta.url)) });
 export function readConfig(env = process.env) {
   const values = z.object({
     DATABASE_URL: z.string().url().regex(/^postgres(ql)?:\/\//),
+    MIGRATION_DATABASE_URL: z.string().default(''),
+    DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(5).default(2),
     JWT_ACCESS_SECRET: z.string().min(32),
     JWT_REFRESH_SECRET: z.string().min(32),
     GOOGLE_CLIENT_ID: z.string().trim().default(''),
