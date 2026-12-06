@@ -6,9 +6,11 @@ import { OAuth2Client } from 'google-auth-library';
 import { ApiError } from '../domain/errors.js';
 import { Accounts } from '../infrastructure/accounts.js';
 import { transaction } from '../infrastructure/database.js';
+import { sendPasswordResetEmail as sendResendEmail } from '../infrastructure/email.js';
 
 const email = z.string().trim().toLowerCase().email().max(254);
 const password = z.string().min(8).refine(p => Buffer.byteLength(p) <= 72,'Passwords support up to 72 UTF-8 bytes.');
+const resetTokenLife = 20 * 60 * 1000;
 const username = z.string().trim().min(2).max(48).regex(/^[\p{L}\p{N}_ .-]+$/u);
 const denied = () => new ApiError(401,'UNAUTHENTICATED','Sign in with a valid session.');
 const badLogin = () => new ApiError(401,'INVALID_CREDENTIALS','The email or password is incorrect.');
@@ -16,11 +18,14 @@ const publicUser = user => ({id:user.id,username:user.username,email:user.email,
 const refreshLife = 7 * 86400000;
 
 export class Authentication {
-  constructor(pool,config,googleClient) {
+  constructor(pool,config,googleClient,emailSender) {
     this.pool = pool;
     this.config = config;
     this.accounts = new Accounts(pool);
     this.googleClient = googleClient || (config.GOOGLE_CLIENT_ID ? new OAuth2Client(config.GOOGLE_CLIENT_ID) : null);
+    this.emailSender = emailSender || (message => sendResendEmail({
+      apiKey:config.RESEND_API_KEY,from:config.RESEND_FROM,...message
+    }));
     this.dummyHash = bcrypt.hash(randomBytes(24).toString('hex'),12);
   }
   hash(raw) { return createHmac('sha256',this.config.JWT_REFRESH_SECRET).update(raw).digest('hex'); }
@@ -103,6 +108,48 @@ export class Authentication {
     return transaction(this.pool,async client=>{
       if (!(await this.accounts.changePassword(client,id,nextHash,user.password_hash))) throw denied();
       return this.session(client,{...user,password_hash:nextHash});
+    });
+  }
+  passwordResetAvailable() {
+    return Boolean(this.config.RESEND_API_KEY && this.config.RESEND_FROM);
+  }
+  async requestPasswordReset(data) {
+    const input=z.object({email}).parse(data);
+    if(!this.passwordResetAvailable())throw new ApiError(503,'PASSWORD_RESET_UNAVAILABLE','Password recovery is not enabled on this server.');
+    const user=await this.accounts.byEmail(input.email);
+    if(user?.password_hash) {
+      const rawToken=randomBytes(32).toString('base64url');
+      const tokenHash=this.hash('password-reset:'+rawToken);
+      const expiresAt=new Date(Date.now()+resetTokenLife);
+      await transaction(this.pool,client=>this.accounts.issuePasswordReset(client,user.id,tokenHash,expiresAt));
+      const resetUrl=new URL('/reset-password',this.config.CLIENT_ORIGIN);
+      resetUrl.searchParams.set('token',rawToken);
+      try {
+        await this.emailSender({to:user.email,username:user.username,resetUrl:resetUrl.href});
+      } catch(error) {
+        await this.accounts.deletePasswordReset(tokenHash);
+        console.error('Password reset email delivery failed',error.status || error.name || 'unknown');
+      }
+    }
+    return {message:'If a password-based GameForge account exists for that address, a reset link will arrive shortly.'};
+  }
+  async resetPassword(data) {
+    const input=z.object({
+      token:z.string().min(40).max(100),
+      password,
+      confirmPassword:z.string().max(72)
+    }).refine(value=>value.password===value.confirmPassword,{path:['confirmPassword'],message:'Passwords do not match.'}).parse(data);
+    const nextHash=await bcrypt.hash(input.password,12);
+    const tokenHash=this.hash('password-reset:'+input.token);
+    return transaction(this.pool,async client=>{
+      const userId=await this.accounts.consumePasswordReset(client,tokenHash);
+      if(!userId)throw new ApiError(400,'PASSWORD_RESET_INVALID','This reset link is invalid or expired. Request a new link.');
+      const user=await this.accounts.byId(userId,client);
+      if(!user?.password_hash || !await this.accounts.changePassword(client,userId,nextHash,user.password_hash)){
+        throw new ApiError(400,'PASSWORD_RESET_INVALID','This reset link is invalid or expired. Request a new link.');
+      }
+      await this.accounts.clearPasswordResets(client,userId);
+      return {message:'Password updated. Sign in with your new password.'};
     });
   }
   async delete(id,data) {

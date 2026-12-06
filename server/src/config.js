@@ -10,6 +10,8 @@ export function readConfig(env = process.env) {
     JWT_ACCESS_SECRET: z.string().min(32),
     JWT_REFRESH_SECRET: z.string().min(32),
     GOOGLE_CLIENT_ID: z.string().trim().default(''),
+    RESEND_API_KEY: z.string().trim().default(''),
+    RESEND_FROM: z.string().trim().default(''),
     CLIENT_ORIGIN: z.string().url().default('http://localhost:5173'),
     PORT: z.coerce.number().int().min(1).max(65535).default(5000),
     MAX_ASSET_SIZE_MB: z.coerce.number().positive().max(32).default(10),

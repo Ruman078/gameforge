@@ -64,6 +64,24 @@ const PRERENDER_ROUTES = [
     title: 'Create account — GameForge',
     description:
       'Create a free GameForge account to save 2D game projects, custom artwork, sound clips, and snapshots in your workspace library.'
+  },
+  {
+    route: '/forgot-password',
+    file: 'forgot-password.html',
+    tag: 'forgot-password',
+    expectText: 'Reset your password',
+    title: 'Reset your password — GameForge',
+    description: 'Request a secure, single-use GameForge password reset link by email.',
+    noindex: true
+  },
+  {
+    route: '/reset-password',
+    file: 'reset-password.html',
+    tag: 'reset-password',
+    expectText: 'Choose a new password',
+    title: 'Choose a new password — GameForge',
+    description: 'Set a new password for your GameForge account using your secure reset link.',
+    noindex: true
   }
 ];
 
@@ -75,7 +93,7 @@ function escapeAttr(str) {
     .replace(/>/g, '&gt;');
 }
 
-function applyHeadMeta(baseHtml, { route, title, description }) {
+function applyHeadMeta(baseHtml, { route, title, description, noindex = false }) {
   const canonical = `${ORIGIN}${route === '/' ? '/' : route}`;
   const safeTitle = escapeAttr(title);
   const safeDesc = escapeAttr(description);
@@ -87,7 +105,8 @@ function applyHeadMeta(baseHtml, { route, title, description }) {
     .replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${safeDesc}">`)
     .replace(/<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="${canonical}">`)
     .replace(/<meta name="twitter:title" content="[^"]*">/, `<meta name="twitter:title" content="${safeTitle}">`)
-    .replace(/<meta name="twitter:description" content="[^"]*">/, `<meta name="twitter:description" content="${safeDesc}">`);
+    .replace(/<meta name="twitter:description" content="[^"]*">/, `<meta name="twitter:description" content="${safeDesc}">`)
+    .replace('</head>', `${noindex ? '<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">' : ''}</head>`);
 }
 
 const vite = await createServer({

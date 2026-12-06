@@ -9,7 +9,9 @@ const LOADERS = {
   guide: async () => ({ Guide: (await import('./pages/Guide.jsx')).default }),
   about: async () => ({ Guide: (await import('./pages/Guide.jsx')).default }),
   signin: async () => ({ Auth: (await import('./pages/Auth.jsx')).default }),
-  signup: async () => ({ Auth: (await import('./pages/Auth.jsx')).default })
+  signup: async () => ({ Auth: (await import('./pages/Auth.jsx')).default }),
+  'forgot-password': async () => ({ ForgotPassword: (await import('./pages/PasswordRecovery.jsx')).ForgotPasswordPage }),
+  'reset-password': async () => ({ ResetPassword: (await import('./pages/PasswordRecovery.jsx')).ResetPasswordPage })
 };
 
 async function mount() {

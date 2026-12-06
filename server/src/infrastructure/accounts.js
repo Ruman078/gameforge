@@ -43,6 +43,20 @@ export class Accounts {
     if (result.rowCount) await client.query('DELETE FROM refresh_sessions WHERE user_id=$1',[id]);
     return Boolean(result.rowCount);
   }
+  async issuePasswordReset(client, userId, tokenHash, expiresAt) {
+    await client.query('SELECT id FROM users WHERE id=$1 FOR UPDATE',[userId]);
+    await client.query('DELETE FROM password_reset_tokens WHERE user_id=$1 OR expires_at <= now()',[userId]);
+    await client.query('INSERT INTO password_reset_tokens(token_hash,user_id,expires_at) VALUES($1,$2,$3)',[tokenHash,userId,expiresAt]);
+  }
+  async consumePasswordReset(client, tokenHash) {
+    return (await client.query('DELETE FROM password_reset_tokens WHERE token_hash=$1 AND expires_at>now() RETURNING user_id',[tokenHash])).rows[0]?.user_id ?? null;
+  }
+  async deletePasswordReset(tokenHash) {
+    await this.pool.query('DELETE FROM password_reset_tokens WHERE token_hash=$1',[tokenHash]);
+  }
+  async clearPasswordResets(client, userId) {
+    await client.query('DELETE FROM password_reset_tokens WHERE user_id=$1',[userId]);
+  }
   async remove(id, hash) {
     return (await this.pool.query('DELETE FROM users WHERE id=$1 AND password_hash IS NOT DISTINCT FROM $2',[id,hash])).rowCount === 1;
   }

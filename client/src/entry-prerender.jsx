@@ -6,8 +6,9 @@ import Home from './pages/Home.jsx';
 import Library from './pages/Library.jsx';
 import Guide from './pages/Guide.jsx';
 import Auth from './pages/Auth.jsx';
+import { ForgotPasswordPage, ResetPasswordPage } from './pages/PasswordRecovery.jsx';
 
-const syncPages = { Home, Library, Guide, Auth };
+const syncPages = { Home, Library, Guide, Auth, ForgotPassword: ForgotPasswordPage, ResetPassword: ResetPasswordPage };
 
 export function renderRoute(location) {
   return renderToString(

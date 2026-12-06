@@ -19,12 +19,17 @@ export function authRoutes(auth,config) {
   const router=Router(), protectedRoute=requireAuth(auth);
   const options={httpOnly:true,secure:config.NODE_ENV==='production',sameSite:'strict',path:'/api'};
   const throttled=rateLimit({windowMs:15*60000,limit:45,standardHeaders:'draft-7',legacyHeaders:false,message:{error:{code:'RATE_LIMITED',message:'Too many sign-in attempts. Try again later.'}}});
+  const recoveryRequestLimited=rateLimit({windowMs:15*60000,limit:5,standardHeaders:'draft-7',legacyHeaders:false,message:{error:{code:'RATE_LIMITED',message:'Too many reset link requests. Try again later.'}}});
+  const recoveryConfirmLimited=rateLimit({windowMs:15*60000,limit:5,standardHeaders:'draft-7',legacyHeaders:false,message:{error:{code:'RATE_LIMITED',message:'Too many password reset attempts. Try again later.'}}});
   function reply(res,{refreshToken,...result},status=200) {
     res.cookie(cookieName,refreshToken,{...options,maxAge:7*86400000});
     res.status(status).json(result);
   }
   router.post('/register',throttled,async(req,res)=>reply(res,await auth.register(req.body),201));
   router.post('/login',throttled,async(req,res)=>reply(res,await auth.login(req.body)));
+  router.get('/password-reset/status',(req,res)=>res.json({enabled:auth.passwordResetAvailable()}));
+  router.post('/password-reset',recoveryRequestLimited,async(req,res)=>res.status(202).json(await auth.requestPasswordReset(req.body)));
+  router.post('/password-reset/confirm',recoveryConfirmLimited,async(req,res)=>res.json(await auth.resetPassword(req.body)));
   router.post('/google',throttled,async(req,res)=>reply(res,await auth.googleLogin(z.object({credential:z.string().min(32).max(8192)}).parse(req.body).credential)));
   router.post('/refresh',cookieIntent,async(req,res)=>{
     const token=refreshCookie(req);

@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { AlertCircle, Eye, EyeOff, Gamepad2, HelpCircle, LoaderCircle } from 'lucide-react';
+import { AlertCircle, Eye, EyeOff, Gamepad2, LoaderCircle } from 'lucide-react';
 import { api } from '../lib/api.js';
-import { Button, Logo, Modal } from '../ui/Common.jsx';
+import { Button, Logo } from '../ui/Common.jsx';
 import GoogleSignIn from '../ui/GoogleSignIn.jsx';
 import { useReducedMotion } from '../lib/motion.js';
 
@@ -21,7 +21,16 @@ export default function Auth({ mode, onAuthenticated, hasDraft }) {
   const [visible, setVisible] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [forgotOpen, setForgotOpen] = useState(false);
+  const [recoveryEnabled, setRecoveryEnabled] = useState(false);
+
+  useEffect(() => {
+    if (register) return undefined;
+    let active = true;
+    api.passwordResetStatus().then(status => {
+      if (active) setRecoveryEnabled(Boolean(status.enabled));
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [register]);
 
   function validateField(name, val) {
     const trimmed = val.trim();
@@ -171,15 +180,7 @@ export default function Auth({ mode, onAuthenticated, hasDraft }) {
             <div className="gf-field-group">
               <div className="auth-label-row">
                 <label htmlFor="auth-password">Password</label>
-                {!register && (
-                  <button
-                    type="button"
-                    className="auth-forgot-btn"
-                    onClick={() => setForgotOpen(true)}
-                  >
-                    Forgot password?
-                  </button>
-                )}
+                {!register && recoveryEnabled && <Link className="auth-forgot-btn" to="/forgot-password">Forgot password?</Link>}
               </div>
               <div className="password-field">
                 <input
@@ -243,25 +244,6 @@ export default function Auth({ mode, onAuthenticated, hasDraft }) {
         </div>
       </aside>
 
-      {forgotOpen && (
-        <Modal title="Password recovery" onClose={() => setForgotOpen(false)}>
-          <div className="gf-forgot-modal">
-            <div className="gf-forgot-head">
-              <HelpCircle size={18} aria-hidden="true" />
-              <strong>Need help getting back in?</strong>
-            </div>
-            <p>
-              Email reset links are not configured on this instance yet. If your GameForge email matches a Google account, use <strong>Continue with Google</strong> to sign back in and set a new password under Settings.
-            </p>
-            <p>
-              You can also keep building in <Link to="/editor/demo/platformer" onClick={() => setForgotOpen(false)}>guest editor mode</Link> without an account and export playable HTML5 builds anytime.
-            </p>
-            <div className="dialog-actions">
-              <Button type="button" tone="secondary" onClick={() => setForgotOpen(false)}>Close</Button>
-            </div>
-          </div>
-        </Modal>
-      )}
     </main>
   );
 }

@@ -43,6 +43,10 @@ Copy the Web client ID (it ends in `.apps.googleusercontent.com`) into both `GOO
 
 See [Google's Web client ID setup](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid) and [backend ID token verification guide](https://developers.google.com/identity/sign-in/web/backend-auth). Production hosts with a restrictive Content Security Policy must allow Google's Identity Services script and frame origins as described in [Google's integration guide](https://developers.google.com/identity/gsi/web/guides/integrate).
 
+## Enable password recovery
+
+Password recovery sends a Resend email containing a one-time link that expires after 20 minutes. Set `RESEND_API_KEY` and `RESEND_FROM` in the server environment, and verify the sender domain with Resend. `RESEND_FROM` can use a value such as `GameForge <no-reply@your-verified-domain.com>`. Until both values are configured, the sign-in page does not show the forgot-password link. See [Resend's email API](https://resend.com/docs/api-reference/emails/send-email) for sender and API key setup.
+
 ## Build and verify
 
 ```powershell

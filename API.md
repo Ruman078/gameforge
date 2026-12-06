@@ -9,6 +9,9 @@ Use `/api/v1` as the versioned prefix. The editor can use the equivalent `/api` 
 | POST /auth/register | username, email, password | 201 with user and accessToken |
 | POST /auth/login | email, password | 200 with user and accessToken |
 | POST /auth/google | credential (Google Identity Services ID token) | 200 with user and accessToken; creates a user or links a verified matching email |
+| GET /auth/password-reset/status | — | `{ enabled }`; enabled only when the email provider is configured |
+| POST /auth/password-reset | email | 202 with a generic message that does not disclose whether an account exists |
+| POST /auth/password-reset/confirm | token, password, confirmPassword | 200 after consuming a valid, single-use reset token |
 | POST /auth/refresh | Current refresh cookie and intent header | New accessToken, user and rotated refresh cookie |
 | POST /auth/logout | Current refresh cookie and intent header | 204, clears cookie and revokes session |
 | GET /auth/me | Bearer token | user |
@@ -23,6 +26,8 @@ All project endpoints require `Authorization: Bearer <accessToken>`. Access toke
 Username length is 2–48 characters. Passwords require eight characters and support up to 72 UTF-8 bytes. Registration and login share per-address throttling. Password changes close other sessions.
 
 Google sign-in requires the same Web client ID in server `GOOGLE_CLIENT_ID` and browser `VITE_GOOGLE_CLIENT_ID`. The browser sends the Google credential to `/auth/google`; the server verifies its signature, audience, issuer, expiry and verified-email claim before issuing GameForge's normal access token and refresh cookie. A matching verified email links to an existing password account. A Google-only account has `hasPassword: false` and can add a password later. When Google credentials are not configured, the endpoint responds with `503 GOOGLE_SIGN_IN_DISABLED`.
+
+Password recovery requires `RESEND_API_KEY` and a verified `RESEND_FROM` sender. Request links are random and stored only as HMAC-SHA-256 digests in PostgreSQL; they expire after 20 minutes and are removed when consumed. A password reset revokes all existing refresh sessions. When Resend is not configured, the sign-in page hides the recovery link and the status endpoint returns `{ enabled: false }`.
 
 ## Projects
 

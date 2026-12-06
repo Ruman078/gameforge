@@ -10,6 +10,20 @@
       ]
     },
     {
+      "source": "/forgot-password",
+      "headers": [
+        { "key": "Cache-Control", "value": "private, no-store, max-age=0" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
+      ]
+    },
+    {
+      "source": "/reset-password",
+      "headers": [
+        { "key": "Cache-Control", "value": "private, no-store, max-age=0" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
+      ]
+    },
+    {
       "source": "/art/(.*)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=86400" }
@@ -42,7 +56,15 @@
       "destination": "/signup.html"
     },
     {
-      "source": "/((?!api(?:/|$)|assets/|art/|fonts/|robots\\.txt$|sitemap\\.xml$|manifest\\.webmanifest$|og-image\\.png$|favicon\\.svg$|favicon\\.ico$|apple-touch-icon\\.png$|icon-192\\.png$|icon-512\\.png$|templates\\.html$|guide\\.html$|about\\.html$|signin\\.html$|signup\\.html$|404\\.html$).*)",
+      "source": "/forgot-password",
+      "destination": "/forgot-password.html"
+    },
+    {
+      "source": "/reset-password",
+      "destination": "/reset-password.html"
+    },
+    {
+      "source": "/((?!api(?:/|$)|assets/|art/|fonts/|robots\\.txt$|sitemap\\.xml$|manifest\\.webmanifest$|og-image\\.png$|favicon\\.svg$|favicon\\.ico$|apple-touch-icon\\.png$|icon-192\\.png$|icon-512\\.png$|templates\\.html$|guide\\.html$|about\\.html$|signin\\.html$|signup\\.html$|forgot-password\\.html$|reset-password\\.html$|404\\.html$).*)",
       "destination": "/index.html"
     }
   ]

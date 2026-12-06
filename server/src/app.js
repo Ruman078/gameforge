@@ -31,7 +31,7 @@ export function createApp(pool,config,dependencies={}) {
   });
   app.use(rateLimit({windowMs:60000,limit:1200,standardHeaders:'draft-7',legacyHeaders:false,message:{error:{code:'RATE_LIMITED',message:'Too many requests. Please retry shortly.'}}}));
   app.use(express.json({limit:'6mb'}));
-  const auth=new Authentication(pool,config,dependencies.googleClient), api=Router();
+  const auth=new Authentication(pool,config,dependencies.googleClient,dependencies.sendPasswordResetEmail), api=Router();
   api.get('/health',async(req,res)=>{await pool.query('SELECT 1');res.json({status:'ok',database:'postgresql'});});
   api.use('/auth',authRoutes(auth,config));
   api.use('/projects',requireAuth(auth),projectRoutes(new Projects(pool),new Assets(pool),config));

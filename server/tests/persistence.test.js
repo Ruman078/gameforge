@@ -9,7 +9,7 @@ import { migrate } from '../src/infrastructure/migrate.js';
 import { createApp } from '../src/app.js';
 import { createProject } from '../../shared/game.js';
 
-let pool,app,api,owner,other,document,original,asset,config;
+let pool,app,api,owner,other,document,original,asset,config,sentResetEmail;
 const email='test-'+randomUUID()+'@example.test';
 const second='test-'+randomUUID()+'@example.test';
 const googleEmail='google-'+randomUUID()+'@example.test';
@@ -37,9 +37,9 @@ const path=()=>projects+'/'+original.id;
 before(async()=>{
   const uri=process.env.TEST_DATABASE_URL;
   if(!uri || !new URL(uri).pathname.endsWith('_test') || uri===process.env.DATABASE_URL) throw Error('Set TEST_DATABASE_URL to a dedicated database ending in _test.');
-  config=readConfig({...process.env,DATABASE_URL:uri,DATABASE_SSL:['127.0.0.1','localhost'].includes(new URL(uri).hostname)?'false':process.env.DATABASE_SSL,NODE_ENV:'test',GOOGLE_CLIENT_ID:'test-google-client'});
+  config=readConfig({...process.env,DATABASE_URL:uri,DATABASE_SSL:['127.0.0.1','localhost'].includes(new URL(uri).hostname)?'false':process.env.DATABASE_SSL,NODE_ENV:'test',GOOGLE_CLIENT_ID:'test-google-client',RESEND_API_KEY:'test-resend-key',RESEND_FROM:'GameForge <recovery@example.test>'});
   pool=openPool(config); await migrate(pool); await migrate(pool);
-  app=createApp(pool,config,{googleClient});
+  app=createApp(pool,config,{googleClient,sendPasswordResetEmail:async message=>{sentResetEmail=message;}});
   api=request(app);
 });
 after(async()=>{
@@ -199,4 +199,33 @@ test('imported scripts require review and missing script references preserve the
   imported.document.scripts=[];
   await privateReq('put',projects+'/'+imported.id).send({revision:1,document:imported.document}).expect(400);
   await privateReq('delete',projects+'/'+imported.id).expect(204);
+});
+test('password reset links are hashed, rotate, expire, and can only be used once',async()=>{
+  const status=await api.get('/api/auth/password-reset/status').expect(200);
+  assert.equal(status.body.enabled,true);
+  const generic='If a password-based GameForge account exists for that address, a reset link will arrive shortly.';
+  const unknown=await api.post('/api/auth/password-reset').send({email:'nobody@example.test'}).expect(202);
+  assert.equal(unknown.body.message,generic);
+  sentResetEmail=null;
+  const first=await api.post('/api/auth/password-reset').send({email}).expect(202);
+  assert.equal(first.body.message,generic);
+  assert.equal(sentResetEmail.to,email);
+  const firstToken=new URL(sentResetEmail.resetUrl).searchParams.get('token');
+  const firstStored=(await pool.query('SELECT token_hash FROM password_reset_tokens WHERE user_id=(SELECT id FROM users WHERE email=$1)',[email])).rows[0];
+  assert.ok(firstToken);assert.notEqual(firstStored.token_hash,firstToken);
+  await api.post('/api/auth/password-reset').send({email}).expect(202);
+  let token=new URL(sentResetEmail.resetUrl).searchParams.get('token');
+  let stored=(await pool.query('SELECT token_hash FROM password_reset_tokens WHERE user_id=(SELECT id FROM users WHERE email=$1)',[email])).rows[0];
+  await api.post('/api/auth/password-reset/confirm').send({token:firstToken,password:'new-password-Reset42',confirmPassword:'new-password-Reset42'}).expect(400);
+  await pool.query("UPDATE password_reset_tokens SET expires_at=now()-interval '1 second' WHERE token_hash=$1",[stored.token_hash]);
+  await api.post('/api/auth/password-reset/confirm').send({token,password:'new-password-Reset42',confirmPassword:'new-password-Reset42'}).expect(400);
+
+  await api.post('/api/auth/password-reset').send({email}).expect(202);
+  token=new URL(sentResetEmail.resetUrl).searchParams.get('token');
+  await api.post('/api/auth/password-reset/confirm').send({token,password:'new-password-Reset42',confirmPassword:'mismatch'}).expect(400);
+  await api.post('/api/auth/password-reset/confirm').send({token,password:'new-password-Reset42',confirmPassword:'new-password-Reset42'}).expect(200);
+  await api.post('/api/auth/password-reset/confirm').send({token,password:'new-password-Reset42',confirmPassword:'new-password-Reset42'}).expect(400);
+  await api.get('/api/auth/me').set('Authorization','Bearer '+owner.accessToken).expect(401);
+  await api.post('/api/auth/login').send({email,password}).expect(401);
+  await api.post('/api/auth/login').send({email,password:'new-password-Reset42'}).expect(200);
 });
