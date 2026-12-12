@@ -12,9 +12,9 @@ const distDir = path.join(clientDir, 'dist');
 const indexPath = path.join(distDir, 'index.html');
 const rawTemplate = fs.readFileSync(indexPath, 'utf8');
 const template = rawTemplate.replace(
-  /<link rel="stylesheet" crossorigin href="([^"]+)">/,
-  (_link, href) => `<link rel="preload" as="style" crossorigin href="${href}"><link rel="stylesheet" crossorigin href="${href}" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" crossorigin href="${href}"></noscript>`
-).replace('</head>', '<style>html{color-scheme:dark;background:#111015;color:#f7f4fb;font-family:Inter,ui-sans-serif,system-ui,sans-serif}body{margin:0;background:#111015;color:#f7f4fb}#root,.gf-site{min-height:100vh}</style></head>');
+  '</head>',
+  '<style>html{color-scheme:dark;background:#111015;color:#f7f4fb;font-family:Inter,ui-sans-serif,system-ui,sans-serif}body{margin:0;background:#111015;color:#f7f4fb}#root,.gf-site{min-height:100vh}</style></head>'
+);
 
 const PRERENDER_ROUTES = [
   {
